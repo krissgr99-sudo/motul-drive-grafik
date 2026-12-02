@@ -2677,8 +2677,15 @@
   // цена строки-масла = ставка × объём, округлённая до рубля
   const perL = (rate, litres) => Math.round(rate * litres);
   const DCTF_TRANSFER_RATE = 3000;  // Motul Multi DCTF для раздатки, ₽/л
+  const lrLitres = litres => litres.toLocaleString("ru-RU") + " л";
+  function axleOil(name, art, rate, litres, node = "", formatFill = n => n + "л"){
+    const label = volume => `${name} ${art} ${volume}${node ? " (" + node + ")" : ""}`;
+    const cans = Math.ceil(litres);
+    const packed = [label(cans + " × 1 л"), perL(rate, cans), art];
+    return [label(formatFill(litres)), perL(rate, litres), art, packed];
+  }
 
-  // 1) Позиции прайса: ключ → [название, цена ₽, артикул?]. Цены живут только здесь.
+  // 1) Позиции прайса: ключ → [название, цена ₽, артикул?, позиция для продажи канистрами?].
   //    Масла считаются из RATES (perL). Работы/фильтры — числом (одна строка = один источник).
   //    Артикул (третий элемент) — ровно тот кусок названия, который клиенту не отправляем:
   //    «Копировать» в Шаблонах печатает позицию без него, «Копировать с номерами» — целиком.
@@ -2715,19 +2722,19 @@
     // Мосты/раздатка ПОУЗЛОВО (diffsMultiBlock в «Шаблонах»). Motul: передний+задний диф на одной канистре
     //   Gear 300, раздатка на Multi DCTF. Оригинал BMW: по 1 л G OIL в каждый диф + BMW DTF-1 в раздатку.
     //   Задний мост «обычный» (diff_work_rear) или «трёхсекционный» (diff_oil_rear на Gear 300 LS + diff_work_rear3).
-    diff_oil_front:   ["Трансмиссионное масло Motul Gear 300 75W90 105777 1.5л", perL(RATES.gear300, 1.5), "105777"],
+    diff_oil_front:   axleOil("Трансмиссионное масло Motul Gear 300 75W90", "105777", RATES.gear300, 1.5),
     diff_work_front:  ["Замена масла в переднем дифференциале", 1000],
     diff_work_rear:   ["Замена масла в заднем дифференциале", 1000],
-    diff_oil_transf:  ["Трансмиссионное масло Motul Multi DCTF 105786 0.6л", 1800, "105786"],  // не по ставке: мелкий объём 3000/л
+    diff_oil_transf:  axleOil("Трансмиссионное масло Motul Multi DCTF", "105786", DCTF_TRANSFER_RATE, 0.6),
     diff_work_transf: ["Замена масла в раздаточной коробке", 1000],
-    diff_oil_rear:    ["Трансмиссионное масло Motul Gear 300 LS 75W90 синтетическое 105778 1.1л", perL(RATES.gear300_ls, 1.1), "105778"],
+    diff_oil_rear:    axleOil("Трансмиссионное масло Motul Gear 300 LS 75W90 синтетическое", "105778", RATES.gear300_ls, 1.1),
     diff_work_rear3:  ["Замена масла в заднем дифференциале (трёхсекционный)", 3000],
     bmw_g_oil:        ["Оригинальное трансмиссионное масло BMW G OIL 1л", 10000],   // оригинал в мост (перёд/зад), по 1 л
     // С БЛОКИРОВКОЙ дифференциала «доплаты» нет: работы те же (1000×3), дороже само масло заднего моста —
     // ему нужен LSD-спек (решение владельца 04.09.2026). Motul: те же 1,5 л, но раздельно — 0,6 л перёд (Gear 300)
     // + 0,9 л зад (Gear 300 LS). Оригинал: перёд G OIL 10000, зад LSD 13000. Итоги прежние: 12450 / 31500.
-    diff_oil_front_lock: ["Трансмиссионное масло Motul Gear 300 75W90 105777 0.6л (передний дифференциал)", perL(RATES.gear300, 0.6), "105777"],
-    diff_oil_rear_lock:  ["Трансмиссионное масло Motul Gear 300 LS 75W90 105778 0.9л (задний дифференциал с блокировкой)", perL(RATES.gear300_ls, 0.9), "105778"],
+    diff_oil_front_lock: axleOil("Трансмиссионное масло Motul Gear 300 75W90", "105777", RATES.gear300, 0.6, "передний дифференциал"),
+    diff_oil_rear_lock:  axleOil("Трансмиссионное масло Motul Gear 300 LS 75W90", "105778", RATES.gear300_ls, 0.9, "задний дифференциал с блокировкой"),
     bmw_g_oil_lsd:       ["Оригинальное трансмиссионное масло BMW для дифференциала с блокировкой 1л", 13000],  // название без «LSD» — решение владельца 04.09.2026
     // Комплект (запчасти без работ) для мостов/раздатки — апсел в «Комплектах» (блок DIFFS_KIT). Раздатка — transfer_oil_*.
     kit_diff_motul:   ["Трансмиссионное масло Motul Gear 300 75W90 105777 2л (в мосты)", perL(RATES.gear300, 2), "105777"],  // 9000
@@ -2738,15 +2745,15 @@
     kit_diff_orig_lock: ["Оригинальное трансмиссионное масло BMW G OIL (в мосты, 4 шт)", 23000],                          // блокировка: 2×6500 (LSD) + 2×5000
     // BMW «только задний мост» (блок DIFFS_KIT_REAR): Motul 1 л по ставке; оригинал — bmw_g_oil.
     kit_rear_motul:     ["Трансмиссионное масло Motul Gear 300 75W90 105777 1л (задний дифференциал)", perL(RATES.gear300, 1), "105777"], // 4500
-    // Range Rover: Motul по объёму заправки, оригинал целыми литровыми бутылками.
+    // Range Rover: Motul на розлив в услуге и канистрами по 1 л в продаже; оригинал всегда целыми бутылками.
     // Одно масло для двух узлов объединено в строку: Gear 300 — 0,5 + 0,8 л, Gear 300 LS — 1,2 + 1,2 л.
     filter_zf_rr:            ["Оригинальный Фильтр-поддон ZF для Range Rover", 9000],   // с маслом ZF 5 л — 20 000, номера в документе нет
-    kit_lr_motul_front:      ["Трансмиссионное масло Motul Gear 300 75W90 105777 0,5 л (передний дифференциал)", perL(RATES.gear300, 0.5), "105777"],
-    kit_lr_motul_axles:      ["Трансмиссионное масло Motul Gear 300 75W90 105777 1,3 л (передний и задний дифференциалы)", perL(RATES.gear300, 1.3), "105777"],
-    kit_lr_motul_ls_rear:    ["Трансмиссионное масло Motul Gear 300 LS 75W90 105778 1,2 л (задний дифференциал)", perL(RATES.gear300_ls, 1.2), "105778"],
-    kit_lr_motul_ls_transf:  ["Трансмиссионное масло Motul Gear 300 LS 75W90 105778 1,2 л (раздаточная коробка)", perL(RATES.gear300_ls, 1.2), "105778"],
-    kit_lr_motul_ls_both:    ["Трансмиссионное масло Motul Gear 300 LS 75W90 105778 2,4 л (задний дифференциал и раздаточная коробка)", perL(RATES.gear300_ls, 2.4), "105778"],
-    kit_lr_motul_dctf:       ["Трансмиссионное масло Motul Multi DCTF 105786 0,75 л (раздаточная коробка)", perL(DCTF_TRANSFER_RATE, 0.75), "105786"],
+    kit_lr_motul_front:      axleOil("Трансмиссионное масло Motul Gear 300 75W90", "105777", RATES.gear300, 0.5, "передний дифференциал", lrLitres),
+    kit_lr_motul_axles:      axleOil("Трансмиссионное масло Motul Gear 300 75W90", "105777", RATES.gear300, 1.3, "передний и задний дифференциалы", lrLitres),
+    kit_lr_motul_ls_rear:    axleOil("Трансмиссионное масло Motul Gear 300 LS 75W90", "105778", RATES.gear300_ls, 1.2, "задний дифференциал", lrLitres),
+    kit_lr_motul_ls_transf:  axleOil("Трансмиссионное масло Motul Gear 300 LS 75W90", "105778", RATES.gear300_ls, 1.2, "раздаточная коробка", lrLitres),
+    kit_lr_motul_ls_both:    axleOil("Трансмиссионное масло Motul Gear 300 LS 75W90", "105778", RATES.gear300_ls, 2.4, "задний дифференциал и раздаточная коробка", lrLitres),
+    kit_lr_motul_dctf:       axleOil("Трансмиссионное масло Motul Multi DCTF", "105786", DCTF_TRANSFER_RATE, 0.75, "раздаточная коробка", lrLitres),
     kit_lr_tyk_1:            ["Оригинальное трансмиссионное масло Land Rover TYK500010 1л (передний дифференциал)", perL(RATES.lr_oil, 1), "TYK500010"],
     kit_lr_tyk_2:            ["Оригинальное трансмиссионное масло Land Rover TYK500010 2л (передний и задний дифференциал)", perL(RATES.lr_oil, 2), "TYK500010"],
     kit_lr_048849_1:         ["Оригинальное трансмиссионное масло Land Rover LR048849 (Shell TF0870) 1л (раздаточная коробка)", perL(RATES.lr_oil, 1), "LR048849"],
@@ -2822,7 +2829,7 @@
     mb_diff_oil:    ["Масло трансмиссионное Motul Gear 300 75W90 105777 2л (передний и задний дифференциал)", perL(RATES.gear300, 2), "105777"],
     mb_diff_front:  ["Замена масла в переднем дифференциале", 1000],
     mb_diff_rear:   ["Замена масла в заднем дифференциале", 1000],
-    mb_transf_oil:  ["Трансмиссионное масло Mercedes 236.15 A000989270411 0.6л (раздаточная коробка)", perL(RATES.mb_236_15_sm, 0.6), "A000989270411"],
+    mb_transf_oil:  axleOil("Трансмиссионное масло Mercedes 236.15", "A000989270411", RATES.mb_236_15_sm, 0.6, "раздаточная коробка"),
     mb_transf_work: ["Замена масла в раздаточной коробке", 1000],   // везде 1000 — decisions/2026-10-14-zamena-razdatki-1000-vezde.md
     // Редкая вариация 9G (MB9G_AXLES_RAVENOL): Ravenol в раздатку.
     mb_transf_oil_ravenol: ["Трансмиссионное масло Ravenol (раздаточная коробка)", 2400],
@@ -9664,12 +9671,14 @@
     // },
   ];
 
+  // Те же ключи для каталога и старых рецептов, у масел на розлив берём товарную фасовку.
+  const KIT_PRICE = Object.fromEntries(Object.entries(PRICE).map(([ref, item]) => [ref, item[3] ?? item]));
   // Позиция состава → { name, price|null, stale? } (единая обработка трёх форматов).
   function kitLine(it){
     if(typeof it === "string") return { name:it, price:null };
     if(Array.isArray(it))      return { name:it[0], price:(it[1] ?? null) };
     if(it && it.ref){
-      const p = Object.hasOwn(PRICE, it.ref) ? PRICE[it.ref] : null, qty = it.qty ?? 1;
+      const p = Object.hasOwn(KIT_PRICE, it.ref) ? KIT_PRICE[it.ref] : null, qty = it.qty ?? 1;
       if(!p) return { name:`⚠ уточню: ${it.ref}`, price:null, stale:true };
       const name = p[0] + (qty === 1 ? "" : " × " + qty);
       if(!Number.isFinite(p[1]) || !Number.isInteger(qty) || qty < 1 || qty > 99)
@@ -9809,11 +9818,11 @@
     const query = s => s.replace(/мерседес|мерс|бмв|ауди|фольксваген|зф|рендж|ренж|ровер|ленд|порше/gi, w => aliases[w.toLowerCase()]);
     const matches = (text, q) => query(q).trim().split(/\s+/).filter(Boolean).every(w => norm(text).includes(norm(w)));
     const addonId = v => "ref:" + v.items[0];
-    const isGoods = ref => Object.hasOwn(PRICE, ref) && !/(^|_)work(_|$)/i.test(ref)
-      && !/замен|работ/i.test(PRICE[ref][0]);
+    const isGoods = ref => Object.hasOwn(KIT_PRICE, ref) && !/(^|_)work(_|$)/i.test(ref)
+      && !/замен|работ/i.test(KIT_PRICE[ref][0]);
     // Исчезнувшую позицию не выкидываем: kitLine покажет «уточню» и не занизит итог.
     const allowedRef = ref => typeof ref === "string" && /^[a-z0-9_]{1,80}$/.test(ref) && !/(^|_)work(_|$)/i.test(ref)
-      && (!Object.hasOwn(PRICE, ref) || isGoods(ref));
+      && (!Object.hasOwn(KIT_PRICE, ref) || isGoods(ref));
     const rowKey = rows => JSON.stringify(rows.map(r => [r.ref, r.qty || 1]).sort((a,b) => a[0].localeCompare(b[0])));
     let mode = "catalog", selectedId = KITS[0].id, filter = "Все", mobileDetail = false, catalogScroll = 0;
     const selections = new Map();
@@ -9953,7 +9962,7 @@
       $("line-count").textContent = draft.rows.length + " поз.";
       $("lines").innerHTML = draft.rows.map((r,i) => {
         const l = kitLine(r);
-        return `<div class="kc-line"><span class="kc-line-name">${esc(l.name)}</span><label class="kc-qty"><span class="kc-sr">Количество позиций «${esc(PRICE[r.ref]?.[0] || r.ref)}»</span>
+        return `<div class="kc-line"><span class="kc-line-name">${esc(l.name)}</span><label class="kc-qty"><span class="kc-sr">Количество позиций «${esc(KIT_PRICE[r.ref]?.[0] || r.ref)}»</span>
           <input type="number" min="1" max="99" step="1" value="${r.qty}" data-qty="${i}" inputmode="numeric"></label>
           <span class="kc-line-price">${l.price == null ? "уточню" : esc(kitRub(l.price))}</span>
           <button type="button" class="kc-remove" data-remove="${i}" aria-label="Удалить ${esc(l.name)}">${ICO.close}</button></div>`;
@@ -9985,7 +9994,7 @@
     function renderProducts(){
       const q = $("product-search").value;
       if(!q.trim()){ $("products").innerHTML = ""; return; }
-      const entries = Object.entries(PRICE).filter(([ref,[name]]) => isGoods(ref) && matches(name,q)).slice(0,12);
+      const entries = Object.entries(KIT_PRICE).filter(([ref,[name]]) => isGoods(ref) && matches(name,q)).slice(0,12);
       $("products").innerHTML = entries.map(([ref,[name,price]]) => `<div class="kc-product"><span>${esc(name)}<br><b>${Number.isFinite(price) ? esc(kitRub(price)) : "уточню"}</b></span>
         <button type="button" class="kc-add" data-ref="${esc(ref)}" aria-label="Добавить ${esc(name)}">${ICO.plus}</button></div>`).join("") || '<p class="kc-note">Позиция не найдена. Попробуйте другое слово или номер.</p>';
       $("products").querySelectorAll("button").forEach(b => b.onclick = () => {
