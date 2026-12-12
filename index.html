@@ -1713,6 +1713,8 @@
   .catalog-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px 20px;border-bottom:1px solid var(--line)}
   .catalog-options[hidden]{display:none}
   .catalog-option{display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:0;min-height:58px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font:600 12px/1.5 var(--font-text);text-align:left;overflow-wrap:anywhere;cursor:pointer}
+  #page-komplekty .catalog-option{font:600 12px/1.5 var(--font-text);color:var(--text);padding-inline:8px}
+  #page-komplekty .catalog-option[aria-pressed="true"]{color:var(--accent-soft)}
   .catalog-option:hover{background:var(--fill-hover)}.catalog-option[aria-pressed="true"]{background:var(--weekend);border-color:var(--accent-soft)}
   .catalog-option small{font:500 12px var(--font-mono);color:var(--muted);font-variant-numeric:tabular-nums}
   .kc-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.kc-actions .kc-primary{grid-column:auto}
@@ -1774,6 +1776,85 @@
     .blog-foot{padding:10px 16px}.tpl-blog{padding:4px 16px}
   }
   @media print{.blog-dialog{display:none!important}}
+  /* Смена и состояние разделов на рабочем столе */
+  .home-shift-people{flex:1 1 440px;align-items:flex-start}
+  .home-shift-p{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;flex:1 1 128px}
+  .home-shift-duty{grid-column:2;color:var(--muted);font:500 13px/1.45 var(--font-text)}
+  .home-link-list .home-tile-hint{display:block;margin-top:4px;line-height:1.35}
+  .home-link-list .home-tile-tx:has(.home-tile-count:not([hidden])) .home-tile-hint{display:none}
+  .read-status{color:var(--muted);font-size:13px;margin-top:4px}
+  .read-status[data-warn]{color:var(--warn)}
+  @media(max-width:1120px){
+    .home-link-list{flex-direction:column}
+    .home-link-list .home-tile{justify-content:flex-start;padding:12px 16px}
+    .home-link-list .home-tile+.home-tile{border-left:0;border-top:1px solid var(--line)}
+    .home-link-list .home-tile-tx{flex:1;flex-direction:row;align-items:center;justify-content:space-between;gap:8px}
+    .home-link-list .home-tile-hint,.home-link-list .home-tile-count{margin:0;text-align:right}
+  }
+  @media(max-width:720px){
+    .home-shift-label{display:block}
+    .home-shift-people{order:1;flex-basis:100%}
+    .home-shift-p{flex-basis:100%}
+  }
+  /* Рабочий стол и выбор предложения */
+  .tpl-preview-head .tpl-preview-context{margin-bottom:0;flex-wrap:wrap;gap:4px}
+  .tpl-preview-head .flow-link,#page-komplekty .kc-preview-head .flow-link{color:var(--accent-soft);font:700 13px var(--font-text)}
+  .tpl-preview-head .flow-summary{padding:0 0 6px}
+  .tpl-preview-head .tpl-blog button{white-space:nowrap}
+  body:has(#page-shablony:not([hidden])) .pagehead .r{display:none}
+  #page-shablony #tpl-search-help{margin:6px 0 10px}
+  @media(min-width:721px){
+    #page-shablony .tpl-preview-head,.kc-preview-card .kc-preview-head{padding-block:6px 8px}
+    #page-shablony .tpl-preview-head{padding-block:4px}
+    #page-shablony .tpl-preview-footer{padding-block:10px}
+  }
+  .flow-group{display:grid;gap:4px;min-width:0}
+  .flow-group>strong{font:700 13px var(--font-text);padding:6px 0}
+  .home-found-row{scroll-margin-top:calc(var(--nav-h,80px) + 10px);overflow-wrap:anywhere}
+  .home-found-row:is(.is-selected,:hover,:focus-visible),.home-top-chip:hover{border-color:var(--brand);background:var(--weekend)}
+  .home-found-row .home-found-n{margin-left:auto;text-align:right}
+  .home-found-row svg{flex:none;margin-left:0}
+  .flow-price,#flow-recent small{display:block;color:var(--muted);font:500 12px/1.45 var(--font-text);margin-top:3px}
+  #flow-recent:not([hidden]){display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px}
+  #flow-recent .home-top-chip{font-weight:700;max-width:min(100%,320px);overflow-wrap:anywhere}
+  .home-found:not([hidden])~#flow-recent,.home-found:not([hidden])~#home-top{display:none!important}
+  .flow-summary,.kc-preview-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px}
+  .flow-summary{font:500 13px/1.45 var(--font-text);color:var(--muted);padding-block:4px}
+  .flow-link{background:none;border:0;color:var(--accent-soft);font:700 13px var(--font-text);min-height:44px;padding:4px;cursor:pointer}
+  .flow-link:hover{text-decoration:underline}
+  .kc-preview-head p{flex-basis:100%}
+  .tpl-preview-footer .tpl-price strong{font-weight:600}
+  .tpl-price:has(.tpl-warning) .tpl-price-label{display:none}
+  .tpl-preview-footer .tpl-copy,.to-card .to-actions .ui-btn,.kc-mobile button{white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+  .to-actions [data-to-action-status]:not([hidden]){flex-basis:100%}
+  .to-actions:has([data-to-action-status]:not([hidden])){flex-wrap:wrap}
+  .home-sub::after{content:"    Ctrl + K";font-weight:700;white-space:pre}
+  @media(min-width:1121px){
+    .mainnav .nav-item{padding-inline:7px}
+  }
+  @media(max-width:1120px){
+    .mainnav{scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+    .mainnav::-webkit-scrollbar{display:block;height:4px}
+    .mainnav::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:8px}
+  }
+  @media(max-width:720px){
+    .home-sub::after{content:none}
+    .home-found-row{display:grid;grid-template-columns:1fr auto;gap:3px 6px}
+    .home-found-row .home-found-n{grid-column:1;margin:0;text-align:left}
+    .home-found-row svg{grid-column:2;grid-row:1/3}
+    .home-shift-people{gap:8px}
+    .home-shift-p{grid-template-columns:6px minmax(78px,auto) 1fr;align-items:baseline}
+    .home-shift-duty{grid-column:3;text-align:right}
+    body:has(.tpl-detail-open:not([hidden]),.kc-detail-open:not([hidden])) .pagehead{display:none}
+    .tpl-detail-open .tpl-preview-head,.kc-detail-open .kc-preview-head{padding:10px 12px}
+    .tpl-detail-open .tpl-back,.kc-detail-open .kc-back{margin-bottom:4px}
+    .tpl-preview-tools .tpl-blog button{font-size:12px}
+    .tpl-detail-open .tpl-preview-footer{gap:6px;padding:10px}
+    .tpl-preview-footer .tpl-copy,.kc-mobile button,.to-card .to-actions .ui-btn{min-height:44px;padding:8px;min-width:0}
+    .tpl-preview-footer .tpl-copy:not(.tpl-share){flex-basis:110px}
+    .tpl-preview-footer .tpl-share{flex:none}
+    .home-title{margin-bottom:12px}
+  }
 </style>
 <script>(function(){try{var t=localStorage.getItem('md_theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
 <!-- Ранний перехватчик ошибок. Живёт здесь, а не в основном скрипте, потому что MDLOG объявлен
@@ -1843,9 +1924,9 @@
       <nav class="mainnav" id="mainnav" aria-label="Разделы">
         <button class="nav-item" data-page="glavnaya">Главная</button>
         <button class="nav-item" data-page="grafik">График</button>
-        <button class="nav-item" data-page="shablony">Шаблоны</button>
-        <button class="nav-item" data-page="to">ТО</button>
-        <button class="nav-item" data-page="tseny">Цены</button>
+        <button class="nav-item" data-page="shablony">Замена АКПП</button>
+        <button class="nav-item" data-page="to">Расчёт ТО</button>
+        <button class="nav-item" data-page="tseny">Прайс</button>
         <button class="nav-item" data-page="komplekty">Комплекты</button>
         <button class="nav-item" data-page="prodazhi">Продажи</button>
         <button class="nav-item" data-page="yama">Яма</button>
@@ -1865,6 +1946,7 @@
         <div class="t">График дежурств</div>
         <div class="r"></div><!-- диапазон подставляет showPage из SCHED_RANGE: дату руками не пишем -->
       </div>
+      <div class="read-status" role="status" hidden></div>
     </div>
 
     <!-- ===== Страница: Главная (первый экран) — рендерится из HOME в renderHome() ===== -->
@@ -2604,6 +2686,7 @@
       PAGES.grafik.r = SCHED_RANGE;
       if(!el("page-grafik").hidden) titleR.textContent = SCHED_RANGE;
       renderScheduleDetails(); renderHome();
+      paintReadStatus();
       homeCountPaint(true);                                     // renderHome пересоздал карточку счётчика
       if(!el("page-glavnaya").hidden) homeCountLoad();          // «сегодня» у счётчика — уже за новые сутки
       return true;
@@ -6244,6 +6327,60 @@
       return variants.includes(selections.get(key)) ? selections.get(key) : variants[0];
     });
     const currentDoc = t => tplDoc(t, drafts.get(t));
+    function quoteSummary(rows){
+      const docs = rows.filter(t => !t.todo && !isAnswer(t)).map(currentDoc);
+      if(!docs.length) return "";
+      const totals = docs.flatMap(d => d.totals || []);
+      return priceLabel({totals}) + (docs.some(d => d.stale || d.unknown) ? " · Проверить цены" : "");
+    }
+    function configuration(t){
+      if(isAnswer(t)) return t.title;
+      const variants = TEMPLATES.filter(v => boxKey(v) === boxKey(t));
+      const parts = FACETS.filter(f => variants.some(v => f.get(v) !== f.get(t))).map(f => {
+        const val = f.get(t);
+        return f.key === "pan" ? val + " поддон" : f.key === "engine" && val === "Обычная" ? "Обычный мотор" : val;
+      });
+      if(variants.some(v => v !== t && FACETS.every(f => f.get(v) === f.get(t)))) return tplTitle(t);
+      return parts.filter(Boolean).join(" · ") || t.type || t.box;
+    }
+    window.tplRecent = data => {
+      const t = TEMPLATES.find(v => tplCode(v) === data.code && !v.todo && !isAnswer(v));
+      if(!t) return;
+      const choices = {}, detail = [configuration(t)];
+      for(const g of tplAddonGroups(t)){
+        const val = data.choices?.[g.id];
+        if(["none","all"].includes(val)) choices[g.id] = val;
+        else if(g.labels.includes(val)) choices[g.id] = String(g.labels.indexOf(val));
+        else if(val != null) return;
+        detail.push(g.title + " · " + (val === "none" ? "без услуги" : !val || val === "all" ? "включено" : val));
+      }
+      return { title:t.box, detail:detail.join(" · "), open:() => {
+        drafts.delete(t);
+        if(Object.keys(choices).length) drafts.set(t,choices);
+        window.tplOpenCode(data.code);
+      }};
+    };
+    window.tplQuick = q => {
+      const hits = visible(q.toLowerCase(),false);
+      const groups = new Map();
+      for(const t of hits){
+        const key = JSON.stringify([boxKey(t),t.type]);
+        if(!groups.has(key)) groups.set(key,[]);
+        groups.get(key).push(t);
+      }
+      return [...groups.values()].map(rows => {
+        const t = rows[0], count = rows.length;
+        return { title:[t.brand,t.box,t.type].filter(Boolean).join(" · "),
+          detail:[quoteSummary(rows), count > 1 ? plural(count,"вариант","варианта","вариантов") : ""].filter(Boolean).join(" · "),
+          kits:[...new Set(rows.map(compatibleKit).filter(Boolean))],
+          open:() => {
+            window.tplSearchFrom(q);
+            chooseTemplate(rows.includes(selections.get(boxKey(t))) ? selections.get(boxKey(t)) : t);
+            previewMode = "plain"; listScroll = 0;
+            mobileDetail = matchMedia("(max-width:720px)").matches; render();
+          }};
+      });
+    };
     const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
     const cnt = n => n ? `<span class="tpl-count">${n}</span>` : "";   // бейдж-счётчик у вкладок/фильтров
     const plural = (n,a,b,c) => { const m=n%100,d=n%10; return n+" "+(m>=11&&m<=14?c:d===1?a:d>=2&&d<=4?b:c); };
@@ -6367,6 +6504,8 @@
       return true;                                             // базовые оси всегда ок
     };
 
+    // Коды семейства из заголовка сметы могут быть записаны через дефис.
+    const zfCode = /^(?:zf\s*)?8hp(?:45|50|70|75|76)$/i;
     // q и scoped — для единого поиска с Главной (аудит 2026-10-29, 3.3): тот же отбор по запросу,
     // но без марки, коробки и фильтров раздела — как в «чистых» Шаблонах после tplSearchFrom.
     const visible = (q = query, scoped = true) => {
@@ -6382,6 +6521,7 @@
             // иначе коды фильтров вроде «HX189KIT» ловят «x1» и т.п.
             if(!cars.some(c => c.boxes.includes(t.box) && cardAllowed(t, c, q))) return false;
           } else {
+            if(t.box === "8HP45-76" && zfCode.test(q)) return true;
             // Обычный текстовый поиск по коробке/тегам/телу карточки.
             const doc = tplDoc(t);
             const hay = (t.brand+" "+(t.box||"")+" "+tplTitle(t)+" "+tplTags(t).join(" ")+" "+doc.text).toLowerCase();
@@ -6514,7 +6654,8 @@
       const codes = doc.plain !== doc.text;
       if(!codes) previewMode = "plain";
       preview.innerHTML = `<button class="tpl-back" id="tpl-back" type="button">${ICO.arrow} К коробкам</button>
-        <div class="tpl-preview-panel"><div class="tpl-preview-head"><div class="tpl-preview-context"><h2>${esc(t.brand)} · ${esc(t.box)}</h2>${priceWarning(doc)}</div>
+        <div class="tpl-preview-panel"><div class="tpl-preview-head"><div class="tpl-preview-context"><h2>${esc(t.brand)} · ${esc(t.box)}</h2>${compatibleKit(t) ? '<button type="button" class="flow-link" id="flow-kit">Только комплект →</button>' : ""}</div>
+          ${!isAnswer(t) ? `<div class="flow-summary">${esc(configuration(t))}</div>` : ""}
           <div class="tpl-preview-tools">${codes ? `<div class="tpl-preview-modes" aria-label="Вид сметы"><button type="button" data-preview-mode="plain" aria-pressed="${previewMode === "plain"}">Клиенту</button><button type="button" data-preview-mode="text" aria-pressed="${previewMode === "text"}">С номерами — себе</button></div>` : ""}
           ${!isAnswer(t) ? `<div class="tpl-blog"><button type="button" data-blog-open data-blog-query="${esc(blogTemplateQuery(t,searchInp.value.trim()))}">${ICO.list} Статьи по коробке ${ICO.arrow}</button></div>` : ""}</div></div>
         <div class="tpl-preview-content">${groups.length ? `<div class="tpl-builder">${groups.map(g => {
@@ -6525,7 +6666,7 @@
             ${choice !== "none" && g.labels.length > 1 ? `<select class="tpl-select tpl-addon-select" data-addon="${g.id}" aria-label="Вариант: ${esc(g.title)}"><option value="all" ${choice === "all" ? "selected" : ""}>Предложить все варианты</option>${g.labels.map((label, i) => `<option value="${i}" ${choice === String(i) ? "selected" : ""}>${esc(label)}</option>`).join("")}</select>` : ""}</div></fieldset>`;
         }).join("")}${drafts.has(t) ? `<button type="button" class="tpl-reset">Вернуть исходный шаблон</button>` : ""}</div>` : ""}
         <div class="tpl-body">${t.todo ? `<p class="tpl-todo-note">Шаблон ещё не заполнен.</p>` : previewDocument(doc[previewMode])}</div></div>
-        ${!t.todo && doc.text ? `<div class="tpl-preview-footer"><div class="tpl-price"><span class="tpl-price-label">${isAnswer(t) ? "Готовый ответ" : "Замена масла"}</span>${isAnswer(t) ? "" : `<strong>${esc(priceLabel(doc))}</strong>`}</div>
+        ${!t.todo && doc.text ? `<div class="tpl-preview-footer"><div class="tpl-price">${priceWarning(doc)}<span class="tpl-price-label">${isAnswer(t) ? "Готовый ответ" : "Замена масла"}</span>${isAnswer(t) ? "" : `<strong>${esc(priceLabel(doc))}</strong>`}</div>
           <button type="button" class="tpl-copy${previewMode === "text" ? " tpl-copy-codes" : ""}" id="tpl-preview-copy">${ICO.copy} ${previewMode === "text" ? "Копировать с номерами" : "Копировать клиенту"}</button>${shareBtn('class="tpl-copy tpl-share"')}</div>` : ""}</div>`;
       preview.querySelector(".tpl-preview-content").prepend(facetsBox);
       renderFacets();
@@ -6545,9 +6686,19 @@
       preview.querySelectorAll("button[data-addon]").forEach(btn => btn.addEventListener("click", () => update(btn.dataset.addon, btn.dataset.choice, `button[data-addon="${btn.dataset.addon}"][aria-pressed="true"]`)));
       preview.querySelectorAll("select[data-addon]").forEach(sel => sel.addEventListener("change", () => update(sel.dataset.addon, sel.value, `select[data-addon="${sel.dataset.addon}"]`)));
       preview.querySelector(".tpl-reset")?.addEventListener("click", () => { drafts.delete(t); render(); });
-      preview.querySelector("#tpl-preview-copy")?.addEventListener("click", e => {
-        const d = currentDoc(t); copyText(d[previewMode], e.currentTarget, ICO.check + " Скопировано");
-        if(previewMode === "plain" && window.MDLOG) window.MDLOG.copy(tplCode(t));
+      preview.querySelector("#flow-kit")?.addEventListener("click", () => {
+        showPage("komplekty",{top:true}); window.openFlowKit(compatibleKit(t),t);
+      });
+      preview.querySelector("#tpl-preview-copy")?.addEventListener("click", async e => {
+        const client = previewMode === "plain";
+        const saved = {};
+        for(const g of groups){
+          const val = choices[g.id];
+          if(val != null && val !== "all") saved[g.id] = g.labels[+val] ?? val;
+        }
+        if(!await copyText(currentDoc(t)[previewMode], e.currentTarget, ICO.check + (client ? " Клиенту · без артикулов" : " Себе · с номерами"))) return;
+        if(!isAnswer(t)) rememberFlow("shablony",{code:tplCode(t), choices:saved});
+        if(client && window.MDLOG) window.MDLOG.copy(tplCode(t));
       });
       preview.querySelector(".tpl-share")?.addEventListener("click", async e => {
         const ok = await shareText(currentDoc(t).plain);
@@ -6563,7 +6714,7 @@
         if(!rows.length) return "";
         return `<section class="catalog-section"><h2 class="catalog-section-title">${esc(brand)}</h2><div class="catalog-rows">${rows.map(t => {
           const n = counts.get(boxKey(t));
-          return `<div class="tpl-card"><button class="tpl-card-head catalog-box" type="button" data-i="${list.indexOf(t)}" data-tpl-brand="${esc(t.brand)}" data-tpl-box="${esc(t.box)}" aria-pressed="${!!selectedTemplate && boxKey(t) === boxKey(selectedTemplate)}"><span class="tpl-title">${esc(t.box)}</span><span class="catalog-meta">${plural(n, isAnswer(t) ? "ответ" : "вариант", isAnswer(t) ? "ответа" : "варианта", isAnswer(t) ? "ответов" : "вариантов")}</span>${ICO.arrow}</button></div>`;
+          return `<div class="tpl-card"><button class="tpl-card-head catalog-box" type="button" data-i="${list.indexOf(t)}" data-tpl-brand="${esc(t.brand)}" data-tpl-box="${esc(t.box)}" aria-pressed="${!!selectedTemplate && boxKey(t) === boxKey(selectedTemplate)}"><span class="tpl-title">${esc(t.box)}<small class="flow-price">${esc(quoteSummary(matches.filter(v => boxKey(v) === boxKey(t))))}</small></span><span class="catalog-meta">${plural(n, isAnswer(t) ? "ответ" : "вариант", isAnswer(t) ? "ответа" : "варианта", isAnswer(t) ? "ответов" : "вариантов")}</span>${ICO.arrow}</button></div>`;
         }).join("")}</div></section>`;
       }).join("");
     }
@@ -6600,7 +6751,9 @@
       resultTitle.textContent = query ? "Результаты поиска" : activeBrand === "all" ? "Все коробки" : activeBrand;
       const boxes = list.filter(t => !isAnswer(t)).length, answers = list.length - boxes;
       hintEl.textContent = [boxes && plural(boxes,"коробка","коробки","коробок"), answers && plural(answers,"раздел ответов","раздела ответов","разделов ответов")].filter(Boolean).join(" · ") || "Нет совпадений";
-      copyAllBtn.disabled = !list.some(t => !t.todo && currentDoc(t).text);
+      const ready = list.filter(t => !t.todo && currentDoc(t).plain).length;
+      copyAllBtn.disabled = !ready;
+      copyAllBtn.textContent = "Копировать всё видимое (" + ready + ")";
       // Подсказка «машина → коробка»: почему показаны эти карточки + напоминание проверить VIN.
       const cars = carsForQuery();
       const carHint = cars.length ? (
@@ -6727,7 +6880,8 @@
       const text = catalogRows(catalogSet()).map(t=>[t, currentDoc(t)]).filter(([t,d])=>!t.todo && d.plain)
         .map(([t,d])=>`${t.brand} · ${plainName(displayTitle(t, d), d.items.flatMap(l => l.art || []))}\n\n${d.plain}`)
         .join(`\n\n${CDOC.SEP} ${CDOC.SEP}\n\n`);
-      if(text) copyText(text, copyAllBtn);
+      const size = catalogRows(catalogSet()).filter(t => !t.todo && currentDoc(t).plain).length;
+      if(text && (size <= 3 || confirm(`Скопировать все документы (${size}) для клиента без артикулов?`))) copyText(text, copyAllBtn);
     });
     renderNav(); renderFacets(); render();
   })();
@@ -6991,6 +7145,10 @@
     function update(){ renderFacets(); render(); }
     searchInp.addEventListener("input", afterTyping(()=>{ query = searchInp.value.trim().toLowerCase(); hitQuery = searchMatch(query); update(); }));
     // Единый поиск с Главной (аудит 2026-10-29, 3.3): то же правило слов (hit), без категории и марки
+    window.priceQuick = q => PARTS.filter(searchMatch(q)).map(p => ({
+      title:p[1] + " · " + p[2], detail:p[4] == null ? "Уточнить" : fmt(p[4]) + " ₽",
+      open:() => window.pricesSearchFrom(p[1] || q)
+    }));
     window.pricesCount = q => {
       return q.trim() ? PARTS.filter(searchMatch(q)).length : 0;
     };
@@ -7254,6 +7412,51 @@
      если доедут, применяем как раньше: до таймаутов раздел ждал ответа сколько угодно и брал
      его. Таймаут добавляет наблюдаемость, а не отнимает ответ. */
   const API_WAIT_MS = 30000;   // одно «сколько ждём Apps Script» на весь портал: чтение, запись и модуль ТО
+  // Время принятого ответа на устройстве. Дата сбора роботом остаётся в самом журнале.
+  const sectionSummary = {};
+  const sectionReads = { prodazhi:null, yama:null, shtrafy:null, zametki:null, zarplaty:null };
+  const readHintMs = 15 * 60 * 1000;
+  function readHint(at, current){
+    if(!at || current < at || current - at >= readHintMs || current.toDateString() !== at.toDateString()) return "";
+    return "Загружено " + at.toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit"});
+  }
+  function paintReadStatus(){
+    const current = new Date(), offline = navigator.onLine === false;
+    const status = document.querySelector(".read-status");
+    const active = sectionReads[curPage];
+    if(status){
+      status.hidden = !Object.hasOwn(sectionReads, curPage);
+      status.toggleAttribute("data-warn", offline || active === false);
+      status.textContent = status.hidden ? "" : offline ? "Нет связи · данные могут устареть"
+        : active === false ? "Не удалось обновить · данные могут устареть"
+        : active ? readHint(active, current) || "Загружено " + active.toLocaleString("ru-RU", {dateStyle:"short", timeStyle:"short"})
+        : "Загрузка…";
+    }
+    if(curPage !== "glavnaya") return;
+    homeNotesPaint();
+    const index = ROWS.findIndex(r => r.key === todayKey);
+    const tomorrow = index >= 0 && ROWS[index+1];
+    const shift = tomorrow && tomorrow.cells.filter(c => c.working).map(c => c.name).join(", ");
+    for(const node of document.querySelectorAll(".home-link-list [data-goto]")){
+      const page = node.dataset.goto, hint = node.querySelector(".home-tile-hint");
+      const stamp = readHint(sectionReads[page], current);
+      const text = page === "grafik" ? (tomorrow && "Завтра · " + (shift || CLOSED_LABEL))
+        : offline ? "Нет связи" : sectionReads[page] === false ? "Нет обновления"
+        : stamp && [sectionSummary[page]?.(), stamp].filter(Boolean).join(" · ");
+      hint.textContent = text || HOME.tiles.find(t => t.page === page).hint;
+    }
+  }
+  const readTimers = {};
+  function sectionRead(page, ok, summary){
+    sectionSummary[page] = ok ? summary : null;
+    sectionReads[page] = ok ? new Date() : false;
+    paintReadStatus();
+    clearTimeout(readTimers[page]);
+    if(ok) readTimers[page] = setTimeout(paintReadStatus, readHintMs);
+  }
+  window.addEventListener("offline", paintReadStatus);
+  window.addEventListener("online", paintReadStatus);
+  document.addEventListener("visibilitychange", paintReadStatus);
   let jsonpSeq = 0;
   function jsonpChannel(url, name, tag, onData, onError){
     const cb = "__mdj_" + tag + "_" + (++jsonpSeq);
@@ -7321,7 +7524,7 @@
   // Перерисовать разделы, показывающие бейдж «Проверить цены». Хуки опциональны и каждый в своём
   // try: раздел, который не успел объявиться (или его сняли), не должен ронять остальные.
   function rerenderFreshness(){
-    for(const hook of ["tplRerender", "kitsRerender", "toRerender"]){
+    for(const hook of ["tplRerender", "kitsRerender", "toRerender", "refreshFlow"]){
       try { if(typeof window[hook] === "function") window[hook](); } catch(e){}
     }
   }
@@ -7741,8 +7944,19 @@
       }).join("");
       jsonpChannel(WITHDRAW_API + "?token=" + encodeURIComponent(SHEET_TOKEN) + ack,
                    "продажи и копилка", "withdraw", data => {
-        if(request < lastApplied || !applySnapshot(data)) return;
+        if(request < lastApplied) return;
+        if(!applySnapshot(data)){ sectionRead("prodazhi", false); return; }
         lastApplied = request;
+        sectionRead("prodazhi", true, () => {
+          const day = mskDay();
+          const totals = [ ["Промывка",CH.flush], ["Масло",CH.oil], ["Омывайка",CH.washer] ].flatMap(([name,ch]) => {
+            const orders = ch.data?.days.find(d => d.date === day)?.orders;
+            if(!orders?.length) return [];
+            const qty = orders.reduce((s,o) => s + (Number(o[1]) || 0), 0);
+            return name + " " + nf.format(qty) + " " + ch.unit;
+          });
+          return totals.length ? "Сегодня · " + totals.join(", ") : "";
+        });
         const rejected = CH.washer.data && Array.isArray(data.washerRejected) &&
           CH.washer.pend.some(p => data.washerRejected.includes(p.id));
         for(const ch of queuedChannels){
@@ -7755,7 +7969,7 @@
         else if(!live) queueRecheck = 0;
         render();
         if(rejected) alert("Вывод из копилки Бекзода не записан: суммы к выводу уже не хватает. Проверь остаток и попробуй ещё раз.");
-      });
+      }, () => { if(request === lastRequest) sectionRead("prodazhi", false); });
     }
 
     function checkSalesPeriod(){
@@ -8483,6 +8697,10 @@
         + "&masterIds=" + encodeURIComponent(Object.values(masterOut).map(p => p.id).join(",")),
                    "яма", "yama", j => {
         if(ownLoad !== masterLoad) return;
+        sectionRead("yama", !!j && Array.isArray(j.days), () => {
+          const rows = j.days.find(d => d.date === mskDay())?.rows;
+          return Array.isArray(rows) ? "Заказов сегодня · " + rows.length : "";
+        });
         if(j && Array.isArray(j.days)){
           data = j;
           // имя, подтверждённое таблицей, из локальных снимаем — источник правды один
@@ -8490,7 +8708,7 @@
           debtSync(j);                                 // то же для записей и отмен долга
           saveLocal(); save(); render();
         }
-      });
+      }, () => { if(ownLoad === masterLoad) sectionRead("yama", false); });
     }
 
     // раскрытие дня гармошкой (селект мастера лежит вне кнопки — его клики день не трогают)
@@ -8736,6 +8954,7 @@
       jsonpChannel(SHEET_API + "?type=notes&token=" + encodeURIComponent(SHEET_TOKEN),
                    "заметки", "notes", data => {
         if(ownLoad !== notesLoad) return;
+        sectionRead("zametki", !!data && Array.isArray(data.notes));
         if(data && Array.isArray(data.notes)){
           notes = data.notes;
           notesProtocol = data.notesProtocol === 1;
@@ -8760,7 +8979,7 @@
         } else if(data){
           warnEl.hidden = false; // скрипт таблицы старый — заметок не отдаёт
         }
-      });
+      }, () => { if(ownLoad === notesLoad) sectionRead("zametki", false); });
     }
 
     // После непрозрачного POST успех подтверждает GET. Три попытки на запрос до online/reload;
@@ -9068,8 +9287,13 @@
       // токен: в ответе имена сотрудников и за что наказаны — ручка закрыта, как у «Ямы»
       jsonpChannel(SHEET_API + "?type=fines&token=" + encodeURIComponent(SHEET_TOKEN),
                    "штрафы", "fines", data => {
+        if(!Array.isArray(data?.fines)) sectionRead("shtrafy", false);
         if(data && Array.isArray(data.fines)){
           fines = data.fines;
+          sectionRead("shtrafy", true, () => {
+            const month = curKey();
+            return monthLabel(month) + " · " + [...out,...fines].filter(f => !isGone(f) && keyOf(f) === month).length;
+          });
           const ids = {}; fines.forEach(f => { if(f.id) ids[f.id] = 1; });
           const gone = new Set(Array.isArray(data.fineGone) ? data.fineGone : []);
           gone.forEach(id => { ids[id] = 1; });
@@ -9085,7 +9309,7 @@
         } else if(data && !data.blocked && !data.error){
           warnEl.hidden = false;   // таблица ответила, но штрафов не отдаёт — скрипт ещё не обновлён
         }                          // error (token/rate) — это не «старый скрипт», молча остаёмся на кэше
-      });
+      }, () => sectionRead("shtrafy", false));
     }
 
     function send(){
@@ -9247,8 +9471,8 @@
   const HOME = {
     label:   "Рабочий стол",
     title:   "Найдите цену или статью",
-    sub:     "Машина или коробка — для цены и статьи. Номер фильтра — для цены.",
-    askPlaceholder: "Коробка, машина или номер фильтра",
+    sub:     "Поиск по машине, коробке, двигателю, VIN или артикулу.",
+    askPlaceholder: "Например, 8HP75, B47 или HX187KIT",
     askGo:   "Найти цену",
     groups: [
       { title:"Клиент и смета", pages:["shablony","to","komplekty","tseny"] },
@@ -9257,27 +9481,16 @@
     ],
     // плитки-лаунчер: страница · иконка · название · назначение (что делает раздел)
     tiles: [
-      { page:"shablony", ico:"car",      name:"Шаблоны", hint:"Цена замены по коробке", featured:true },
-      { page:"to",       ico:"wrench",   name:"ТО",      hint:"Масло и фильтры по двигателю", featured:true },
+      { page:"shablony", ico:"car",      name:"Замена АКПП", hint:"Смета с работой по коробке", featured:true },
+      { page:"to",       ico:"wrench",   name:"Расчёт ТО",      hint:"Масло и фильтры по двигателю", featured:true },
       { page:"grafik",   ico:"calendar", name:"График",  hint:"Кто на смене и обязанности" },
-      { page:"tseny",    ico:"cash",     name:"Цены",    hint:"Прайс: запчасти и масла" },
-      { page:"komplekty",ico:"box",      name:"Комплекты", hint:"Наборы на продажу — отправка и вживую" },
-      { page:"prodazhi", ico:"chart",    name:"Продажи", hint:"Присадки и масло по дням" },
+      { page:"tseny",    ico:"cash",     name:"Прайс",    hint:"Запчасти и масла" },
+      { page:"komplekty",ico:"box",      name:"Комплекты", hint:"Расходники без работ" },
+      { page:"prodazhi", ico:"chart",    name:"Продажи", hint:"Промывка, масло и омывайка" },
       { page:"yama",     ico:"list",     name:"Яма",     hint:"Журнал работ и мастера по дням" },
       { page:"shtrafy",  ico:"flag",     name:"Штрафы",  hint:"Дисциплина и лучший месяца" },
-      { page:"zarplaty", ico:"cash",     name:"Зарплаты",hint:"Оклады и выводы" },
+      { page:"zarplaty", ico:"cash",     name:"Зарплаты",hint:"Оклады и выплаты" },
       { page:"zametki",  ico:"chat",     name:"Заметки", hint:"Пожелания команды", badge:"notes" },
-    ],
-    // единый поиск (аудит 2026-10-29, 3.3): разделы по порядку — Enter ведёт в первый, где что-то нашлось;
-    // считают функции самих разделов, своих правил поиска у Главной нет
-    find: [
-      { page:"shablony",  name:"Шаблоны",   n: q => { const c = window.tplCount(q); return c.cards + c.answers; },
-        say: q => { const c = window.tplCount(q);
-          return [c.cards && ruN(c.cards, "смета", "сметы", "смет"), c.answers && ruN(c.answers, "ответ", "ответа", "ответов")].filter(Boolean).join(" · "); } },
-      { page:"komplekty", name:"Комплекты", n: q => window.kitsCount ? window.kitsCount(q) : 0,
-        say: q => ruN(window.kitsCount(q), "комплект", "комплекта", "комплектов") },
-      { page:"tseny",     name:"Цены",      n: q => window.pricesCount ? window.pricesCount(q) : 0,
-        say: q => ruN(window.pricesCount(q), "позиция", "позиции", "позиций") },
     ],
     topLabel: "Часто копируют",
   };
@@ -9290,6 +9503,42 @@
     else if(page === "komplekty" && window.kitsSearchFrom) window.kitsSearchFrom(q);
     else if(page === "tseny" && window.pricesSearchFrom) window.pricesSearchFrom(q);
   };
+  const flowStore = "md_flow_recent";
+  function readFlow(){
+    try{
+      const data = JSON.parse(localStorage.getItem(flowStore));
+      return Array.isArray(data) ? data.slice(0,5) : [];
+    } catch { return []; }
+  }
+  function rememberFlow(page,data){
+    const entry = {page,data};
+    try {
+      const items = readFlow().filter(x => JSON.stringify(x) !== JSON.stringify(entry));
+      localStorage.setItem(flowStore, JSON.stringify([entry,...items].slice(0,5)));
+    } catch {}
+  }
+  function paintRecent(){
+    const root = document.getElementById("flow-recent");
+    if(!root) return;
+    const items = readFlow().flatMap(item => {
+      if(!item?.data) return [];
+      const {page,data} = item;
+      const row = page === "shablony" ? window.tplRecent(data) : page === "komplekty" ? window.kitRecent(data) : page === "to" ? window.toRecent(data) : null;
+      return row ? [{page,...row}] : [];
+    });
+    root.hidden = !items.length;
+    root.innerHTML = '<span class="home-top-l">Недавние расчёты</span>' + items.map((row,i) =>
+      `<button type="button" class="home-top-chip" data-recent="${i}">${hEsc(row.title)}<small>${hEsc(row.detail)}</small></button>`).join("") +
+      '<button class="flow-link" type="button" data-clear>Очистить</button>';
+    root.onclick = e => {
+      if(e.target.closest("[data-clear]")){
+        try{ localStorage.removeItem(flowStore); } catch {}
+        paintRecent(); return;
+      }
+      const row = items[e.target.closest("[data-recent]")?.dataset.recent];
+      if(row){ showPage(row.page,{top:true}); row.open(); }
+    };
+  }
   function renderHome(){
     const root = document.getElementById("page-glavnaya");
     if(!root) return;
@@ -9305,7 +9554,8 @@
       const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
       const dateText = cap(now.toLocaleDateString("ru-RU", { weekday:"long", day:"numeric", month:"long" }));
       const tr = ROWS.find(r => r.key === todayKey);
-      const people = tr ? tr.cells.filter(c => c.working).map(c => `<span class="home-shift-p" data-color="${c.color}"><span class="home-shift-dot"></span>${c.name}</span>`).join("") : "";
+      const people = tr ? tr.cells.filter(c => c.working).map(c => `<span class="home-shift-p" data-color="${c.color}"><span class="home-shift-dot"></span><span>${c.name}</span>
+        <span class="home-shift-duty">${c.duties.join(" · ")}</span></span>`).join("") : "";
       const label = !tr ? "вне текущего графика" : tr.onHead === 0 ? CLOSED_LABEL : tr.solo ? (tr.onHead === 1 ? "На смене один — все обязанности" : "Все обязанности на одном") : "На смене";
       shift = `<aside class="home-shift" aria-label="Сегодня на смене"><span class="home-shift-head">${ICO.calendar}<span class="home-shift-date">${dateText}</span></span>
         <span class="home-shift-label">${label}</span><span class="home-shift-people">${people}</span><button type="button" class="home-shift-go">Обязанности ${ICO.arrow}</button></aside>`;
@@ -9314,48 +9564,122 @@
       <h1 class="home-title" id="home-title">${HOME.label}</h1>${shift}
       <div class="home-overview"><h2 class="home-ask-title">${HOME.title}</h2>
         <form class="home-ask" id="home-ask" role="search"><div class="home-ask-field"><span class="home-ask-ico">${ICO.search}</span>
-          <input id="home-ask-input" type="search" enterkeyhint="search" autocomplete="off" placeholder="${HOME.askPlaceholder}" aria-label="Коробка, машина клиента или номер фильтра" aria-describedby="home-ask-help">
+          <input id="home-ask-input" type="search" enterkeyhint="search" autocomplete="off" placeholder="${HOME.askPlaceholder}" aria-label="Поиск по машине, коробке, двигателю, VIN или артикулу" maxlength="180" aria-describedby="home-ask-help">
           <button class="sx-clear" type="button" aria-label="Очистить поиск">${ICO.close}</button></div>
           <div class="home-ask-actions"><button class="home-ask-go" type="submit">${HOME.askGo} ${ICO.arrow}</button>
             <button class="home-ask-go home-ask-article" type="button" data-blog-open>Найти статью</button></div></form>
-        <p class="home-sub" id="home-ask-help">${HOME.sub}</p><div class="home-found" id="home-found" aria-live="polite" hidden></div><div class="home-top" id="home-top" hidden></div>
+        <p class="home-sub" id="home-ask-help">${HOME.sub}</p><div class="home-found" id="home-found" aria-live="polite" hidden></div><div id="flow-recent" hidden></div><div class="home-top" id="home-top" hidden></div>
       </div><div class="home-tiles">${tiles}</div>
       <div class="home-count" id="home-count" hidden><div class="home-count-card"><span class="home-count-head">Полные аппаратные замены</span><div class="odo" id="home-count-total"></div><span class="home-count-r">всего</span></div>
         <div class="home-count-card"><span class="home-count-head">Сделано сегодня</span><div class="home-count-row" id="home-count-today"></div><span class="home-count-r">по журналу «Ямы»</span></div></div>
       </section>`;
     root.querySelector(".home-shift-go")?.addEventListener("click", () => showPage("grafik"));
-    // поиск цены → раздел Шаблоны с этим запросом (общий поиск Шаблонов, tplSearchFrom)
+    // С Главной открываем найденную запись или список совпадений в её разделе.
     const ask = root.querySelector("#home-ask");
     const askInput = root.querySelector("#home-ask-input");
     if(askInput && typed) askInput.value = typed;
     const go = (page, q) => {
+      askInput.value = ""; hideFound();
       window.searchInto(page, q);
       showPage(page, { top:true });
       if(page === "shablony") document.getElementById("tpl-search").focus();
     };
-    if(ask) ask.addEventListener("submit", e => {
-      e.preventDefault();
-      const q = askInput.value.trim(), hit = q && HOME.find.find(f => f.n(q) > 0);
-      go(hit ? hit.page : "shablony", q);   // ничего нигде — Шаблоны: там «не нашёл» пишет пробел каталога
-    });
-    // под полем — где что нашлось; тап по строке открывает раздел уже с запросом
     const foundEl = root.querySelector("#home-found");
-    const paintFound = () => {
+    let results = [], active = -1, timer, last = "";
+    function hideFound(){
+      clearTimeout(timer);
+      foundEl.hidden = true; foundEl.replaceChildren();
+      results = []; active = -1; last = "";
+      askInput.removeAttribute("aria-activedescendant");
+    }
+    function paintFound(allKits = false){
+      hideFound();
       const q = askInput.value.trim();
-      if(!q){ foundEl.hidden = true; foundEl.innerHTML = ""; return; }
-      const rows = HOME.find.filter(f => f.n(q) > 0).map(f =>
-        `<button class="home-found-row" type="button" data-page="${f.page}">
-          <span class="home-found-name">${f.name}</span><span class="home-found-n">${f.say(q)}</span>${ICO.arrow}
-        </button>`).join("");
-      foundEl.innerHTML = rows || `<p class="home-found-none">В сметах и прайсе совпадений нет. Статьи можно поискать кнопкой «Найти статью».</p>`;
+      if(!q) return;
+      last = q;
+      const vin = /^[A-HJ-NPR-Z0-9]{17}$/i.test(q.replace(/[\s-]/g,""));
+      const services = vin ? [] : window.tplQuick(q);
+      const kits = vin ? [] : window.kitQuick(q,new Set(services.flatMap(x => x.kits)));
+      const parts = vin ? [] : window.priceQuick(q);
+      const engines = window.toQuick(q);
+      const articles = vin || q.length < 2 ? [] : blogSearch(q);
+      const blocks = [];
+      function group(page,label,rows,more){
+        if(!rows.length) return;
+        const show = allKits && page === "komplekty" ? rows.slice() : rows.slice(0,3);
+        if(rows.length > show.length) show.push({title:"Показать все (" + rows.length + ")",detail:"",open:more,expand:page === "komplekty"});
+        blocks.push(`<div class="flow-group"><strong>${label}</strong>` + show.map(row => {
+          const i = results.push({page,...row}) - 1;
+          return `<button type="button" class="home-found-row" id="flow-hit-${i}" data-hit="${i}" data-page="${page}">
+            <span class="home-found-name">${hEsc(row.title)}</span><span class="home-found-n">${hEsc(row.detail)}</span>${ICO.arrow}</button>`;
+        }).join("") + "</div>");
+      }
+      const number = artQuery(q);
+      const exact = number && parts.some(p => artNorm(p.title.split(" · ")[0]) === number);
+      const prices = () => group("tseny","Прайс",parts,()=>window.pricesSearchFrom(q));
+      if(exact) prices();
+      group("shablony","Замена АКПП и ответы",services,()=>window.tplSearchFrom(q));
+      group("to","Расчёт ТО",engines,()=>window.toSearchFrom(q));
+      group("komplekty","Комплекты без работ",kits,()=>window.kitsSearchFrom(q));
+      if(!exact) prices();
+      if(articles.length) group("blog","Статьи",[{title:articles[0].title,detail:"Найдено " + articles.length,open:()=>window.openBlog(q,askInput)}]);
+      foundEl.innerHTML = blocks.join("") || '<p class="home-found-none">Совпадений нет. Попробуйте код коробки, двигателя или артикул без пробелов.</p>';
       foundEl.hidden = false;
-    };
-    askInput.addEventListener("input", afterTyping(paintFound, 250));
-    if(typed) paintFound();
-    foundEl.addEventListener("click", e => {
-      const b = e.target.closest(".home-found-row");
-      if(b) go(b.dataset.page, askInput.value.trim());
+    }
+    function openHit(index){
+      const row = results[index];
+      if(!row) return;
+      if(row.expand){ paintFound(true); return; }
+      if(row.page !== "blog"){ askInput.value = ""; hideFound(); showPage(row.page,{top:true}); }
+      row.open();
+    }
+    ask.addEventListener("submit",e => {
+      e.preventDefault();
+      const q = askInput.value.trim();
+      if(!q){ askInput.focus(); return; }
+      if(q !== last) paintFound();
+      if(active >= 0 || results.length === 1) openHit(Math.max(active,0));
+      else if(results.length && results[0].page === "shablony") go("shablony",q);
+      else if(results.length && results[0].page === "tseny") go("tseny",q);
+      else if(results.length && results[0].page === "to"){ showPage("to",{top:true}); window.toSearchFrom(q); askInput.value = ""; hideFound(); }
+      else if(results.length) { active = 0; markHit(); }
     });
+    function markHit(){
+      foundEl.querySelectorAll(".is-selected").forEach(b=>b.classList.remove("is-selected"));
+      const button = foundEl.querySelector(`[data-hit="${active}"]`);
+      if(!button) return;
+      button.classList.add("is-selected");
+      askInput.setAttribute("aria-activedescendant",button.id);
+      button.scrollIntoView({block:"nearest"});
+    }
+    askInput.setAttribute("aria-controls","home-found");
+    askInput.addEventListener("input",()=>{hideFound();timer=setTimeout(paintFound,150)});
+    askInput.addEventListener("keydown",e=>{
+      if(e.isComposing) return;
+      if(e.key === "Escape"){e.preventDefault();hideFound();return}
+      if(!["ArrowUp","ArrowDown"].includes(e.key)) return;
+      e.preventDefault();
+      if(last !== askInput.value.trim()) paintFound();
+      if(!results.length) return;
+      active = e.key === "ArrowDown" ? (active+1)%results.length : (active <= 0 ? results.length : active)-1;
+      markHit();
+    });
+    if(typed) paintFound();
+    if(curPage === "glavnaya") paintRecent();
+    foundEl.addEventListener("click", e => {
+      const b = e.target.closest("[data-hit]");
+      if(b) openHit(+b.dataset.hit);
+    });
+    window.refreshFlow = () => {
+      paintRecent();
+      if(!last) return;
+      const selected = results[active];
+      paintFound();
+      if(selected){
+        active = results.findIndex(r => r.page === selected.page && r.title === selected.title);
+        if(active >= 0 && curPage === "glavnaya") markHit();
+      }
+    };
     root.querySelector("#home-top").addEventListener("click", e => {
       const b = e.target.closest(".home-top-chip");
       if(b && window.tplOpenCode(b.dataset.code)) showPage("shablony", { top:true });
@@ -9378,7 +9702,7 @@
   // Плитка «Заметки» (аудит 2026-10-29, 4d): сколько в работе и сколько срочных — из модуля Заметок
   function homeNotesPaint(){
     const el = document.querySelector('#page-glavnaya [data-badge="notes"]');
-    const s = el && window.notesSummary && window.notesSummary();
+    const s = el && navigator.onLine !== false && sectionReads.zametki !== false && window.notesSummary && window.notesSummary();
     if(!el) return;
     el.hidden = !(s && s.active);
     if(s && s.active) el.innerHTML = `${s.active} в работе${s.hot ? ` · <b>${s.hot} срочно</b>` : ""}`;
@@ -9386,6 +9710,7 @@
   window.homeNotesPaint = homeNotesPaint;
   // Две согласованные группы: рабочий блок и входы в разделы. Поиск не запускает появление.
   function homeReveal(){
+    paintRecent();
     const root = document.getElementById("page-glavnaya");
     if(!root) return;
     pageEntrance = [mdBlurIn(root.querySelector(".home-overview"), 0),
@@ -9802,17 +10127,33 @@
     </section>
   </div>
   <aside class="kc-preview" id="kc-preview"><button class="kc-back" id="kc-back" type="button">${ICO.arrow} К коробкам</button><div class="kc-preview-card">
-    <div class="kc-preview-head"><h2 id="kc-preview-title"></h2><p class="kc-note" id="kc-description"></p></div>
+    <div class="kc-preview-head"><h2 id="kc-preview-title"></h2><button class="flow-link" id="flow-service" type="button" hidden>С работой →</button><p class="kc-note" id="kc-description"></p></div>
     <div class="kc-preview-content"><div id="kc-options" class="catalog-options" role="group" aria-label="Вариант комплекта"></div><div class="kc-receipt"><pre id="kc-text"></pre></div></div>
     <div class="kc-total"><span id="kc-sum-label">Комплект АКПП</span><strong id="kc-sum"></strong></div>
     <div class="kc-total-more" id="kc-sum-more" hidden></div>
     <div class="kc-warning" id="kc-warning" hidden>Проверить цены: есть позиции без свежего подтверждения. В сообщении сохраняются текущие суммы.</div>
     <div class="kc-actions"><button class="kc-primary" type="button" id="kc-copy">${ICO.copy} Копировать клиенту</button>${shareBtn('class="kc-secondary" id="kc-share"')}<button class="kc-secondary" type="button" id="kc-copy-codes" title="Тот же текст с номерами деталей — себе: собрать, заказать. Клиенту его не отправляем">${ICO.copy} Копировать с номерами</button><button class="kc-secondary" type="button" id="kc-edit">Собрать на основе</button></div>
   </div><p class="kc-note">Предпросмотр показывает точный текст, который попадёт в буфер: клиенту — без номеров деталей. Затем вставьте его в переписку с клиентом.</p></aside></div>
-  <div class="kc-mobile"><span class="kc-mobile-what" id="kc-mobile-what"></span><button class="kc-secondary" type="button" id="kc-jump">Посмотреть текст</button><button class="kc-primary" type="button" id="kc-mobile-copy">${ICO.copy} Копировать</button>${shareBtn('class="kc-secondary" id="kc-mobile-share"')}</div>
+  <div class="kc-mobile"><span class="kc-mobile-what" id="kc-mobile-what"></span><button class="kc-secondary" type="button" id="kc-jump">Посмотреть текст</button><button class="kc-primary" type="button" id="kc-mobile-copy">${ICO.copy} Копировать клиенту</button>${shareBtn('class="kc-secondary" id="kc-mobile-share"')}</div>
   <div class="kc-status" id="kc-status" role="status" hidden></div>`;
   /* Состояние раздела живёт отдельно от DOM: сверка цен обновляет расчёт,
      не сбрасывая черновик. Сохранённый шаблон — только рецепт, никогда не цена. */
+  // Только явные соответствия. По артикулу или сходству названий подбирать нельзя.
+  function compatibleKit(t){
+    if(t.brand === "ZF" && t.box === "8HP45-76"){
+      if(t.filter === "filter_deep") return "zf8hp-deep";
+      if(t.filter || t.engine === "Гибрид") return;
+      if(t.diffsBlock === DIFFS_BMW_REAR) return "zf8hp-rear";
+      if(t.hybrid) return t.lock ? "zf8hp-mild-lock" : "zf8hp-mild";
+      return t.lock ? "zf8hp-lock" : "zf8hp-base";
+    }
+    if(t.box === "6HP (BMW)" && !t.diffsDetailed) return t.lock ? "zf6hp-lock" : "zf6hp-base";
+    if(["8HP65","8HP65A"].includes(t.box) && ["G055","G060"].includes(t.titleAccent))
+      return "zf" + t.box.toLowerCase() + "-" + t.titleAccent.toLowerCase();
+    if(t.box === "9G-Tronic" && t.diffsBlock !== MB9G_AXLES_RAVENOL) return "mb9g-" + (t.combo ? "all" : t.filter);
+    if(t.box === "Range Rover ZF 8HP" && t.transfer)
+      return "rr-zf8hp-" + (t.transfer === "Односкоростная" ? "1s" : "2s") + (t.lock ? "-lock" : "-open");
+  }
   const KITS_UI = (() => {
     const root = document.getElementById("page-komplekty");
     const $ = id => root.querySelector("#kc-" + id);
@@ -9922,6 +10263,25 @@
       if(!mounted){ pendingQ = q; return; }
       setMode("catalog"); $("search").value = q; renderFilters(); renderCatalog();
     };
+    let fromService;
+    window.openFlowKit = (id,origin) => {
+      const k = byId(id);
+      if(!k) return;
+      fromService = origin;
+      filter = "Все"; $("search").value = "";
+      selectedId = id; selections.set(k.group,id); catalogScroll = 0;
+      setMode("catalog"); mobileDetail = matchMedia("(max-width:720px)").matches;
+      renderFilters(); renderCatalog();
+      if(!mobileDetail) $("groups").querySelector('[aria-pressed="true"]')?.scrollIntoView({block:"nearest"});
+    };
+    function kitQuick(k){
+      const bases = kitBaseVariants(k), sums = bases.map(b => b.sum);
+      const price = sums.some(n => n == null) ? "Уточнить" : (sums.length > 1 ? "от " : "") + kitRub(Math.min(...sums));
+      return { title:k.group + " · " + k.choice, detail:price + (bases.some(b => b.lines.some(l => l.stale)) ? " · Проверить цены" : ""),
+        open:() => window.openFlowKit(k.id) };
+    }
+    window.kitRecent = data => byId(data.id) && kitQuick(byId(data.id));
+    window.kitQuick = (q,ids) => KITS.filter(k => ids.has(k.id) || matches(kitHay(k),q)).map(kitQuick);
     const catalogKits = () => KITS.filter(k => (filter === "Все" || k.brand === filter) && matches(kitHay(k), $("search").value));
     function renderCatalog(){
       const visible = catalogKits();
@@ -10057,6 +10417,14 @@
         return;
       }
       const k = mode === "builder" ? makeDraftKit() : byId(selectedId);
+      const services = mode === "catalog" ? TEMPLATES.filter(t => compatibleKit(t) === k.id && !t.todo) : [];
+      const target = services.includes(fromService) ? fromService : services[0];
+      root.querySelector("#flow-service").hidden = !target;
+      root.querySelector("#flow-service").textContent = target ? "С работой · " + target.type + " →" : "";
+      root.querySelector("#flow-service").onclick = () => {
+        if(!services.length) return;
+        showPage("shablony",{top:true}); window.tplOpenCode(tplCode(target));
+      };
       currentText = kitBodyText(k); currentCodes = kitBodyText(k, true); $("text").textContent = currentText;
       $("preview-title").textContent = mode === "builder" ? "Ваш комплект" : k.group;
       $("description").textContent = mode === "builder" ? draft.addon === "all" ? "Клиент увидит варианты допкомплекта и итог для каждого."
@@ -10076,8 +10444,9 @@
         row.append(name, sum); return row;
       }));
       more.hidden = !more.children.length;
-      $("mobile-what").textContent = $("sum").textContent + " · " + (mode === "builder" ? draft.title : k.name);   // сумма первой: длинное имя режется многоточием
+
       $("warning").hidden = !(bases.some(v => v.lines.some(l => l.stale)) || (kitAddonVariants(k.addons) || []).some(v => v.stale));
+      $("mobile-what").textContent = $("sum").textContent + ($("warning").hidden ? "" : " · Проверить цены") + " · " + (mode === "builder" ? draft.title : k.choice);
       $("edit").hidden = mode === "builder";
       const invalid = mode === "builder" && (!draft.rows.length || [...$("lines").querySelectorAll("input")].some(input => !input.checkValidity()));
       $("copy").disabled = invalid; $("copy-codes").disabled = invalid; $("mobile-copy").disabled = invalid; $("save").disabled = invalid;
@@ -10086,6 +10455,7 @@
     }
     // eventName === false — копия «с номерами», себе: в MDLOG не пишем, метрика А3 считает тексты клиенту
     async function copyText(text, eventName){
+      const copiedId = mode === "catalog" ? selectedId : null;
       if(!text) return;
       let ok = false;
       try { await navigator.clipboard.writeText(text); ok = true; }
@@ -10093,8 +10463,9 @@
         const ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
         document.body.appendChild(ta); ta.select(); try { ok = document.execCommand("copy"); } catch(e){} ta.remove();
       }
+      if(ok && copiedId) rememberFlow("komplekty",{id:copiedId});
       if(ok && eventName === false) notify("Скопировано с номерами — это себе, клиенту не отправляем.");
-      else if(ok){ if(window.MDLOG) window.MDLOG.copy(eventName || "Комплект·Конструктор"); notify("Скопировано. Вставьте текст в переписку с клиентом."); }
+      else if(ok){ if(window.MDLOG) window.MDLOG.copy(eventName || "Комплект·Конструктор"); notify("Скопировано для клиента без артикулов."); }
       else { if(window.MDLOG) window.MDLOG.err("ui", "копирование в буфер не сработало", "kit-copy"); notify("Не удалось скопировать. Выделите текст в предпросмотре и скопируйте его вручную."); }
     }
     function refresh(){
@@ -10436,7 +10807,7 @@
           engines = data.engines;
           pending = pending.filter(p => !engines.some(n => engineConfirmed(p, n)));
           warnOld = false;
-          saveCache(); updateAll();
+          saveCache(); updateAll(); window.refreshFlow?.();
         } else if(data){ warnOld = true; updateAll(); }   // старый скрипт — записи живут локально
       });
     }
@@ -11311,6 +11682,13 @@
         <span class="to-eng-name">${esc(label)}</span>${e.fuel ? `<span class="f">${esc(e.fuel)}</span>` : ""}
         ${e.id === selId ? `<span class="to-eng-check" aria-hidden="true">${ICO.check}</span>` : ""}
       </button>`;
+    function engineMatch(q){
+      const words = String(q || "").split(/\s+/).map(nameKey).filter(Boolean);
+      return e => {
+        const key = nameKey(e.name + " " + (e.fuel || ""));
+        return words.length && words.every(w => key.includes(w));
+      };
+    }
     function updateList(){
       const q = query.trim().toLowerCase();
       const all = view();
@@ -11323,8 +11701,8 @@
         groups.get(b).push(e);
       }
       if(brandFilter && !groups.has(brandFilter)) brandFilter = "";
-      const visible = all.filter(e => (!brandFilter || engBrand(e.name) === brandFilter) &&
-        (!q || (e.name + " " + (e.fuel || "")).toLowerCase().includes(q)));
+      const hit = engineMatch(q);
+      const visible = all.filter(e => (!brandFilter || engBrand(e.name) === brandFilter) && (!q || hit(e)));
       catCount.textContent = q || brandFilter ? `${visible.length} из ${all.length}` : `${all.length} в каталоге`;
       catBtn.hidden = !all.length;
       catBtn.textContent = open ? "Свернуть" : "Показать список";
@@ -11425,11 +11803,17 @@
         ${pl ? `<div class="to-upsell"><span class="cap">Уйдёт в копии клиенту</span><span class="body">${esc(pl.text)}</span></div>` : ""}
       </div>`;
     }
+    function toActionStatus(s, u, pl){
+      const missing = s.unknown || (pl && pl.unknown);
+      if(!(missing || s.stale || (u && u.stale) || (pl && pl.stale))) return "";
+      return `<span class="tpl-badge b-check">${ICO.warn} ${missing ? "Уточнить цены" : "Проверить цены"}</span>`;
+    }
     function updateCard(){
       const e = selId && byId(selId);
       if(!e){ bodyEl.innerHTML = ""; return; }
       const s = smeta(e), u = saleMode ? null : upsell(); // промывка с ценой услуги — только для ТО с работами
       const pl = plugOffer(e);                   // предложение свечей — тоже после «Итого», в сумму не входит
+      const status = toActionStatus(s, u, pl);
       const rowsHtml = s.rows.map(r => {
         /* Строка фильтра правится целиком — фирма, номер и цена — прямо здесь (карандаш).
            Правка уходит в запись каталога: масляный в саму запись, фильтры кузова — в память
@@ -11520,7 +11904,7 @@
           </div>
           <div class="to-card-top">
             <div class="to-card-title">${esc(e.name)}${e.fuel ? ` <span class="f">· ${esc(e.fuel)}</span>` : ""}</div>
-            ${s.stale || s.unknown || (u && u.stale) || (pl && (pl.stale || pl.unknown)) ? `<span class="tpl-badge b-check" data-to-price-status>${ICO.warn} Проверить цены</span>` : ""}
+            ${status ? `<span class="tpl-badge b-check" data-to-price-status>${ICO.warn} Проверить цены</span>` : ""}
             <button class="ui-btn ui-btn--ghost ui-btn--sm" type="button" data-act="edit">Изменить</button>
           </div>
           ${carsHtml}
@@ -11543,10 +11927,11 @@
           ${plugsHtml(e, pl)}
           <div class="to-actions">
             <span class="to-bar-sum">Итого <b class="${s.unknown ? "ask" : ""}">${s.unknown ? "уточню" : rub(s.sum)}</b></span>
-            <button class="ui-btn ui-btn--primary" type="button" data-act="copy">${ICO.copy} Копировать</button>
+            <span data-to-action-status${status ? "" : " hidden"}>${status}</span>
+            <button class="ui-btn ui-btn--primary" type="button" data-act="copy">${ICO.copy} Копировать клиенту</button>
             ${shareBtn('class="ui-btn ui-btn--secondary" data-act="share"')}
             <button class="ui-btn ui-btn--secondary" type="button" data-act="copy-codes"
-              title="Та же смета, но с номерами фильтров — себе: записать клиента, заказать деталь. Клиенту её не отправляем">${ICO.copy} <span class="to-long">Копировать с номерами</span><span class="to-short">С номерами</span></button>
+              title="Копировать с номерами фильтров для себя">${ICO.copy} С номерами</button>
           </div>
           ${u ? `<div class="to-upsell"><span class="cap">Уйдёт в копии клиенту</span>
             <span class="h">${esc(u.lead)}</span><span class="body">${esc(u.body)}</span></div>` : ""}
@@ -11662,24 +12047,68 @@
       vinKeySet(v);
       vinGo();                                    // VIN всё ещё в поле — повторяем разбор сразу
     }
-    listEl.addEventListener("click", ev => {
-      const b = ev.target.closest(".to-eng"); if(!b) return;
-      selId = b.dataset.id;
+    // engId может содержать часть имени. В историю пишем только числовые ключи.
+    function flowKey(value){
+      let hash = 2166136261;
+      for(const ch of String(value)) hash = Math.imul(hash ^ ch.codePointAt(0), 16777619);
+      return hash >>> 0;
+    }
+    function toFlowData(e){
+      const car = curCarKey();
+      return { engine:flowKey(e.id), car:car && Object.hasOwn(extraOf(e).cars || {}, car) ? flowKey(car) : null, sale:saleMode };
+    }
+    function openTo(id, car, sale, raw = ""){
+      // Старый ответ VIN не должен заполнить фильтры другого расчёта.
+      vin = vinRecId = plugDraft = null;
+      vinOwnEdit = brandFilter = query = searchEl.value = "";
+      vinInp.value = raw; updateVin(); updateForm();
+      catOpen = !id; saleMode = sale;
+      selectEngine(id, car);
+      if(raw) vinInp.focus();
+    }
+    window.toRecent = data => {
+      if(!data || typeof data.sale !== "boolean") return null;
+      const matches = view().filter(e => flowKey(e.id) === data.engine);
+      if(matches.length !== 1) return null;
+      const e = matches[0], cars = extraOf(e).cars || {};
+      const keys = Object.keys(cars).filter(k => flowKey(k) === data.car);
+      if(data.car !== null && keys.length !== 1) return null;
+      const car = keys[0] || "";
+      return { title:e.name, detail:[car && carLabel(car, cars[car]), data.sale ? "Продажа" : "ТО с работами"].filter(Boolean).join(" · "),
+        open:() => openTo(e.id, car, data.sale) };
+    };
+    window.toSearchFrom = q => {
+      query = q; searchEl.value = q; brandFilter = ""; catOpen = true; updateList();
+    };
+    window.toQuick = q => {
+      const raw = String(q || "").trim().toUpperCase().replace(/[\s-]/g, "");
+      if(/^[A-HJ-NPR-Z0-9]{17}$/.test(raw)) return [{
+        title:"Подбор по VIN", detail:"ТО · Заполнить поле VIN", open:() => openTo(null, "", false, raw)
+      }];
+      return view().filter(engineMatch(q)).map(e => ({ title:e.name, detail:["ТО", e.fuel].filter(Boolean).join(" · "), open:() => openTo(e.id, "", false) }));
+    };
+    function selectEngine(id, car = ""){
+      selId = id;
       slotOpen = { air:false, cabin:false, fuel:false };
       rowEdit = null;
       filterPrices = emptyPrices();
       manual = { oil:false, air:false, cabin:false, fuel:false };
-      carSel = "";                                // машины у каждого двигателя свои — выбор не переносим
+      carSel = car;                               // выбор от предыдущего двигателя не переносим
       const e = byId(selId);
       if(e) applyMemory(e);                       // у этого двигателя своя память по машине из VIN
       else slots = { air:null, cabin:null, fuel:null };
       updateList(); updateCard();
       vinApplySlots();                            // разобранный VIN переживает смену двигателя
+      if(!e) return;
       /* смета теперь НАД каталогом: без доводки взгляда клик по чипу выглядел бы «ничего не
          произошло». Двигаем экран, только если верх сметы вне удобной зоны — иначе страница
          дёргалась бы на каждом переборе двигателей. */
       const r = bodyEl.getBoundingClientRect();
       if(r.top < 66 || r.top > innerHeight - 140) bodyEl.scrollIntoView({ behavior:"smooth", block:"start" });
+    }
+    listEl.addEventListener("click", ev => {
+      const b = ev.target.closest(".to-eng");
+      if(b) selectEngine(b.dataset.id);
     });
     // Сначала доводим ввод до change внутри click: иначе blur литража перерисует и удалит нажатую кнопку.
     bodyEl.addEventListener("pointerdown", ev => {
@@ -11696,14 +12125,19 @@
         saleMode = b.dataset.mode === "sale"; updateCard();
         bodyEl.querySelector('[data-focus="mode:' + b.dataset.mode + '"]').focus();
       }
-      else if(act === "copy"){ flushSave(); copyTo(bodyText(e), b); if(window.MDLOG) MDLOG.copy("ТО·" + e.name); }
-      else if(act === "share"){   // «Отправить» (3.1): тот же текст клиенту; окно не открылось — копируем
-        flushSave(); const text = bodyText(e);
-        shareText(text).then(ok => { if(ok === false) copyTo(text, b); if(ok !== null && window.MDLOG) MDLOG.copy("ТО·" + e.name); });
+      else if(act === "copy" || act === "copy-codes" || act === "share"){
+        const codes = act === "copy-codes";
+        if(!codes) flushSave();
+        const text = bodyText(e, codes), data = toFlowData(e);
+        const copy = () => copyTo(text, b, codes ? "Скопировано с номерами" : "Скопировано для клиента");
+        const result = act === "share" ? shareText(text).then(ok => ok === false ? copy() : ok) : copy();
+        result.then(ok => {
+          if(!ok) return;
+          rememberFlow("to", data);
+          // В метрику отправленных клиенту смет копия с номерами не входит.
+          if(!codes && window.MDLOG) MDLOG.copy("ТО·" + e.name);
+        });
       }
-      // копия себе (с номерами) в MDLOG не идёт: метрика А3 считает СМЕТЫ, ушедшие клиенту,
-      // а эта кнопка обычно жмётся сразу после «Копировать» — один расчёт стал бы двумя событиями
-      else if(act === "copy-codes"){ copyTo(bodyText(e, true), b, "Скопировано с номерами"); }
       else if(act === "edit"){ updateForm(e.id); formWrap.scrollIntoView({ behavior:"smooth", block:"nearest" }); }
       /* Выбрал машину — её фильтры встают в смету, и она же становится адресом памяти:
          дальнейшие правки уходят в неё, а не в соседний кузов. Слоты помечаем ручными —
@@ -11792,7 +12226,10 @@
       }
       const top = bodyEl.querySelector(".to-card-top"), badge = top && top.querySelector("[data-to-price-status]");
       const pl = plugOffer(e);
-      const needsCheck = s.stale || s.unknown || (!saleMode && upsell().stale) || !!(pl && (pl.stale || pl.unknown));
+      const status = toActionStatus(s, saleMode ? null : upsell(), pl);
+      const actionStatus = bodyEl.querySelector("[data-to-action-status]");
+      actionStatus.hidden = !status; actionStatus.innerHTML = status;
+      const needsCheck = !!status;
       if(needsCheck && top && !badge){
         const mark = document.createElement("span"); mark.className = "tpl-badge b-check";
         mark.setAttribute("data-to-price-status", ""); mark.innerHTML = ICO.warn + " Проверить цены";
@@ -11927,7 +12364,7 @@
     window.toRerender = function(){ updateAll(); };
 
     updateAll();
-    deferInitialLoad(["to"], loadEngines, pending.length > 0);
+    deferInitialLoad(["glavnaya","to"], loadEngines, pending.length > 0);
   })();
 
   /* ===================== Зарплаты: только подтверждённые сервером факты ===================== */
@@ -12016,6 +12453,7 @@
         if(ownGeneration!==generation) return;
         if(!result || result.payrollVersion!==1 || !Array.isArray(result.employees) || !Array.isArray(result.ops)) throw Error('Сервис зарплат пока недоступен.');
         data=result;
+        sectionRead("zarplaty", true, () => period.split("-").reverse().join("."));
         if(!$('pay-date').value) $('pay-date').value=localDate();
         if(!$('pay-rate-period').value) $('pay-rate-period').value=localDate().slice(0,7);
         let confirmation='';
@@ -12029,6 +12467,7 @@
         $('pay-retry').hidden=!pending; $('pay-retry').disabled=false;
       } catch(e){
         if(ownGeneration!==generation) return;
+        sectionRead("zarplaty", false);
         if(data) $('pay-period').value=data.period;
         const text=data ? 'Не удалось обновить данные. На экране предыдущий расчёт; повторите обновление.' : 'Не удалось загрузить зарплаты. Проверьте связь и нажмите «Обновить».';
         message(text,true);
@@ -12105,9 +12544,9 @@
   /* ===================== Меню и страницы ===================== */
   const PAGES = {
     grafik:   { t:"График дежурств", r:SCHED_RANGE },
-    shablony: { t:"Шаблоны",         r:"Каталог · выбери марку, копируй и отправляй клиенту" },
+    shablony: { t:"Замена АКПП",      r:"Выберите коробку, способ замены и комплектацию" },
     to:       { t:"Расчёт ТО",       r:"Двигатель → масло, фильтры и работы · копируй и отправляй" },
-    tseny:    { t:"Цены",            r:"Запчасти и масла · поиск по названию и артикулу" },
+    tseny:    { t:"Прайс",           r:"Запчасти и масла · поиск по названию и артикулу" },
     komplekty:{ t:"Комплекты",       r:"Найдите готовый набор или соберите предложение клиенту" },
     prodazhi: { t:"Продажи",         r:"Копилки и заказы по дням" },
     yama:     { t:"Яма",             r:"Работы по машинам · итог дня и доля мастеров" },
@@ -12163,6 +12602,7 @@
     const isHome = (id === "glavnaya");
     document.querySelectorAll(".page").forEach(p => { p.hidden = (p.id !== "page-" + id); });
     openPageWork(id);
+    paintReadStatus();
     document.querySelectorAll(".nav-item").forEach(n => {
       const on = n.dataset.page === id;
       n.classList.toggle("active", on);
@@ -12197,6 +12637,13 @@
     else if(id !== curPage) showPage(id, { fromHistory:true });
   });
   document.querySelectorAll(".nav-item").forEach(n => n.addEventListener("click", () => showPage(n.dataset.page)));
+  document.addEventListener("keydown", e => {
+    if((e.ctrlKey || e.metaKey) && e.code === "KeyK" && !document.querySelector("dialog[open]") && !document.body.classList.contains("locked")){
+      e.preventDefault(); showPage("glavnaya",{top:true});
+      const field = document.getElementById("home-ask-input");
+      field.focus(); field.select();
+    }
+  });
   if(homeLogo) homeLogo.addEventListener("click", () => showPage("glavnaya"));
   document.addEventListener("keydown", e => { if(e.key === "Escape") closeMenu(); });
   // Главная — первый экран по умолчанию; память вкладки (md_page) при этом сохраняется (must-keep #4)
