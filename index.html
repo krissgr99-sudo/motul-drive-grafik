@@ -2321,7 +2321,13 @@
     { who:"Иван", on:new Date(2027,0,3), off:new Date(2026,11,31) },
   ];
 
-  // [дата "ДД.ММ", день недели, работает(1/0) Бекзод, Святослав, Кристиан, прошлый месяц(true/false)]
+  // Общие выходные включительно, поверх всех подмен и без сдвига циклов.
+  const CLOSED_PERIODS = [
+    { from:new Date(2026,11,31), to:new Date(2027,0,3) },
+  ];
+  const CLOSED_LABEL = "Выходной у всех";
+
+  // [дата "ДД.ММ", день недели, работает(1/0) Бекзод, Святослав, Кристиан, Иван, прошлый месяц(true/false)]
   const pad = n => String(n).padStart(2, "0");
   let now = new Date();
   const utc = d => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
@@ -2400,7 +2406,9 @@
           else if(v.who === "Святослав"){ sv = 0; bek = 1; }         // Бекзод подменяет
         }
       }
-      out.push([pad(d.getDate()) + "." + pad(d.getMonth() + 1), WD_RU[gd], bek, sv, krist, ivan, utc(d) < utc(cur)]);
+      const closed = CLOSED_PERIODS.some(p => d >= p.from && d <= p.to);
+      const shift = closed ? [0, 0, 0, 0] : [bek, sv, krist, ivan];
+      out.push([pad(d.getDate()) + "." + pad(d.getMonth() + 1), WD_RU[gd], ...shift, utc(d) < utc(cur)]);
     }
     return out;
   }
@@ -2542,7 +2550,7 @@
       el("today").innerHTML = `<div class="sched-label">${label}</div>
         <h2 class="sched-date">${fmt(r.date, {day:"numeric", month:"long", year:"numeric"})}</h2>
         <div class="sched-weekday">${fmt(r.date, {weekday:"long"})}</div>
-        <div class="sched-on">На смене · ${r.onHead}</div>
+        <div class="sched-on">${r.onHead ? "На смене · " + r.onHead : CLOSED_LABEL}</div>
         <div class="t-body">${on.map(c => `<div class="t-person" data-color="${c.color}">
           <div class="t-row"><span class="t-dot"></span><span class="t-name">${c.name}</span></div>
           ${c.label !== "На смене" ? `<div class="t-status">${c.label}</div>` : ""}
@@ -2568,7 +2576,7 @@
         const names = row.cells.filter(c => c.working).map(c => c.name).join(", ");
         return `<button type="button" class="sched-day${row.weekend ? " is-weekend" : ""}${isToday ? " is-today" : ""}${index === selected ? " is-selected" : ""}"
           data-sched-day="${index}" aria-pressed="${index === selected}"${isToday ? ' aria-current="date"' : ""}
-          aria-label="${fmt(row.date, {day:"numeric", month:"long", year:"numeric"})}. ${isToday ? "Сегодня. " : ""}На смене: ${names}">
+          aria-label="${fmt(row.date, {day:"numeric", month:"long", year:"numeric"})}. ${isToday ? "Сегодня. " : ""}${names ? "На смене: " + names : CLOSED_LABEL}">
           <span class="sched-daynum">${Number(row.dd)}</span><span class="sched-daydots" aria-hidden="true">${row.cells.filter(c => c.working).map(c => `<i data-color="${c.color}"></i>`).join("")}</span></button>`;
       }).join("");
       if(focused !== undefined) grid.querySelector(`[data-sched-day="${focused}"]`)?.focus({preventScroll:true});
@@ -9298,7 +9306,7 @@
       const dateText = cap(now.toLocaleDateString("ru-RU", { weekday:"long", day:"numeric", month:"long" }));
       const tr = ROWS.find(r => r.key === todayKey);
       const people = tr ? tr.cells.filter(c => c.working).map(c => `<span class="home-shift-p" data-color="${c.color}"><span class="home-shift-dot"></span>${c.name}</span>`).join("") : "";
-      const label = !tr ? "вне текущего графика" : tr.solo ? (tr.onHead === 1 ? "На смене один — все обязанности" : "Все обязанности на одном") : "На смене";
+      const label = !tr ? "вне текущего графика" : tr.onHead === 0 ? CLOSED_LABEL : tr.solo ? (tr.onHead === 1 ? "На смене один — все обязанности" : "Все обязанности на одном") : "На смене";
       shift = `<aside class="home-shift" aria-label="Сегодня на смене"><span class="home-shift-head">${ICO.calendar}<span class="home-shift-date">${dateText}</span></span>
         <span class="home-shift-label">${label}</span><span class="home-shift-people">${people}</span><button type="button" class="home-shift-go">Обязанности ${ICO.arrow}</button></aside>`;
     } catch(e){}
