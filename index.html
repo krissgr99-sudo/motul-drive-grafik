@@ -2396,10 +2396,10 @@
   // Проверка: node scripts/test-grafik-perenos.js
   const REST_SWAPS = [
     { who:"Кристиан", on:new Date(2026,9,26), off:new Date(2026,9,30) }, // пн 26.10 работает, пт 30.10 отдыхает
-    { who:"Кристиан", on:new Date(2026,11,24), off:new Date(2026,11,25) },
-    { who:"Кристиан", on:new Date(2026,11,28), off:new Date(2026,11,29) },
+    // 24 и 28 декабря — базовые выходные Кристиана. 28-го с Бекзодом работает Иван.
+    { who:"Кристиан", off:new Date(2026,11,29) },
     { who:"Кристиан", off:new Date(2026,11,30) },
-    { who:"Иван", on:new Date(2026,11,30), off:new Date(2026,11,28) },
+    { who:"Иван", on:new Date(2026,11,30), off:new Date(2026,11,27) },
     { who:"Иван", on:new Date(2027,0,3), off:new Date(2026,11,31) },
   ];
 
