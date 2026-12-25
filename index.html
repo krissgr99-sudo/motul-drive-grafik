@@ -8268,7 +8268,7 @@
      ДОЛГ БРИГАДЫ (2026-09-24) — карточка справа от журнала: записи «долг» / «оставили» из листа «Яма-долг»
      приезжают полем debt того же ответа, остаток считает yamaDebtCalc (её копия — в yama.html). */
   (function(){
-    const MASTERS  = ["Ориф", "Вугар", "Намиг", "Улви"];   // мастера ямы — НЕ люди графика дежурств (PEOPLE)
+    const MASTERS  = ["Ориф", "Вугар", "Намиг"];   // мастера ямы — НЕ люди графика дежурств (PEOPLE)
     const UI_ORDER = ["КПП","Раздатка","Передний","Задний","Халдекс","ДВС",
                       "Воздушный","Салонный","Топливный","Тормозная"];   // порядок как в ручном журнале
     const CKEY = "md_yama", LKEY = "md_yama_local";
@@ -8514,6 +8514,7 @@
             <span class="ui-select-wrap ymaster-wrap">
               <select class="ui-select ymaster${m ? "" : " is-empty"}" data-order="${esc(r.order)}" aria-label="Мастер">
                 <option value=""${m ? "" : " selected"}>— мастер —</option>
+                ${m && !MASTERS.includes(m) ? `<option selected hidden disabled>${esc(m)}</option>` : ""}
                 ${MASTERS.map(n => `<option${n === m ? " selected" : ""}>${n}</option>`).join("")}
               </select>
             </span>
