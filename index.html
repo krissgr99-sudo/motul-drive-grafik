@@ -1112,6 +1112,11 @@
      та же механика, что у каталога двигателей (.to-eng), только мельче: они внутри карточки
      и не должны спорить с названием мотора. */
   .to-cars{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .to-kit-tools,#to-kits .to-cars{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+  .to-kit-tools .ui-input{flex:1 1 235px;min-width:0}
+  .to-kit-tools .to-note{flex-basis:100%}
+  #to-kits summary{cursor:pointer;font-weight:700;line-height:1.4;padding:12px 0}
+  #to-kits button,.to-kit-tools button{min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
   .to-car-choice{display:inline-flex;align-items:center;gap:4px;max-width:100%}
   .to-carchip{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:11px;cursor:pointer;
     border:1px solid var(--line);background:var(--fill);color:var(--text);font:inherit;font-weight:600;font-size:12.5px;
@@ -10538,24 +10543,11 @@
   window.kitsRerender = renderKits;
 
   /* ===================== ТО (двигатель → масло, фильтры, работы) =====================
-     Обучаемый конструктор: двигатели заводятся ПРЯМО В ИНТЕРФЕЙСЕ (клиент спросил → забили раз —
-     дальше находится поиском) и шарятся между устройствами через Google-таблицу (лист «Двигатели»,
-     SHEET_API, kind:"engine" — механика Заметок: оптимистично локально → POST → перечитка JSONP).
-     Локальный кэш md_to_engines — мгновенный показ и офлайн. Upsert: каждая правка — новая строка
-     листа, при чтении выигрывает последняя по id; удаление — status:"del".
+     Каталог строится из сохранённых комплектов ТО. Локально остаётся черновик.
      Цены: масло = perL(RATES[ставка масла], паспортный литраж записи), работы — ключи PRICE
      (to_work_*); просроченная цена остаётся в смете прежним числом, «Итого» полное, поднимается
      бейдж «Проверить цены» (как в Шаблонах и Комплектах). «Уточню» — только когда цены нет вовсе.
-     Цены фильтров вводит человек; введённую портал помнит за ЭТОЙ машиной и ЭТИМ номером
-     фильтра (extra.cars[ключ].pr) и сам подставляет её следующей такой же машине. Старше
-     FRESH_DAYS — число остаётся, горит «Проверить цены» (решение владельца 16.10.2026).
-     Старые цены записи, поле p памяти до 01.10.2026 и цены VIN/part не подставляются.
-     Слоты воздушный/салонный/топливный зависят от КУЗОВА → живут не в самой записи, а в её
-     памяти по машине (поле extra, ключ «марка|модель|кузов|двигатель|объём»): один двигатель
-     помнит несколько кузовов и не выдаёт фильтры X5 за фильтры X7. Ключа машины нет (двигатель
-     выбрали руками, без VIN) — слоты остаются разовыми, врать каталогом нельзя.
-     Правка любой строки фильтра — карандашом прямо в смете (фирма, номер, цена), запись в
-     каталог уходит сама. Копирование — ровно тело сметы (правило 9), формат
+     Цены фильтров вводят вручную и сохраняют вместе с комплектом. Копирование — ровно тело сметы, формат
      строк как в renderVariant. ДВЕ кнопки, один и тот же расчёт (bodyText(e, withCodes)):
      «Копировать» — клиенту, БЕЗ номеров (уходит только фирма) и с хвостом промывки;
      «Копировать с номерами» — нам (записать клиента, заказать деталь): номер приклеен к
@@ -10569,7 +10561,7 @@
     if(!root) return;
     const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
     const rub = n => Number(n).toLocaleString("ru-RU") + " ₽";
-    const fmtL = l => String(Math.round(Number(l) * 10) / 10);
+    const fmtL = l => String(Math.round(Number(l) * 100) / 100);
     const todayISO = () => { const d = new Date(), p = n => String(n).padStart(2, "0");
       return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); };
     /* Номер (артикул) фильтра нужен НАМ — искать деталь; клиенту в смете уходит только фирма.
@@ -10585,7 +10577,7 @@
       return c ? n.slice(0, 30) + " | " + c : n.slice(0, 60);   // ≤ 60 знаков — потолок колонки листа
     };
 
-    const CKEY = "md_to_engines";
+    for(const key of ["md_to_engines","md_to_extra"]) try { localStorage.removeItem(key); } catch {}
     /* Порядок здесь = порядок строк сметы. Второй воздушный и второй салонный (after) — редкие
        кузова с двумя фильтрами (владелец, 20.10.2026): кнопка «+ Второй…» видна, только когда
        первый уже в смете. По VIN их не подбираем — вписывают руками, память по машине та же. */
@@ -10594,11 +10586,9 @@
       { id:"air2",   label:"Второй воздушный фильтр", work:"to_work_air2",   after:"air" },
       { id:"cabin",  label:"Салонный фильтр",         work:"to_work_cabin" },
       { id:"cabin2", label:"Второй салонный фильтр",  work:"to_work_cabin2", after:"cabin" },
+      { id:"cabin3", label:"Третий салонный фильтр", work:null, after:"cabin2" },
       { id:"fuel",   label:"Топливный фильтр",        work:"to_work_fuel" },
     ];
-    let engines = [];                                  // записи, подтверждённые таблицей
-    let pending = [];                                  // отправленные, ещё не увиденные в таблице
-    let warnOld = false;                               // скрипт таблицы старый — engines не отдаёт
     let selId = null;                                  // выбранный двигатель
     let saleMode = false;                              // только текущий расчёт; в память двигателя не записываем
     let query = "";
@@ -10608,100 +10598,25 @@
     /* Цены текущей сметы. Ключа нет — человек цену не трогал, действует память машины (priceOf);
        null — стёр или вписал неверное число («уточню»); число — вписал руками. */
     const emptyPrices = () => ({});
-    let filterPrices = emptyPrices();                  // в каталог не идёт; в память машины — через withMemory
+    let filterPrices = emptyPrices();                  // правки до сохранения комплекта
     let slotOpen = { air:false, cabin:false, fuel:false };
-    let carSel = "";                                   // машина, выбранная руками чипом (ключ памяти)
     let rowEdit = null;                                // какая строка сметы правится целиком (фирма + номер + цена)
     /* Ручная правка держит оборону: догрузка цен по VIN не затирает вписанное руками.
        Сбрасывается на новой машине, на смене двигателя и на смене варианта в панели VIN. */
     let manual = { oil:false, air:false, cabin:false, fuel:false };
 
-    /* ---- Память по машине -------------------------------------------------------
-       Масло, литраж и МАСЛЯНЫЙ фильтр — свойства двигателя: лежат в самой записи и годятся
-       для любой машины с этим мотором. Воздушный, салонный и топливный зависят от КУЗОВА
-       (B57 стоит и в X5, и в X7, а фильтры у них разные) — поэтому они живут отдельно, в поле
-       extra записи, картой по ключу машины «марка|модель|кузов|двигатель|объём». Одна запись
-       двигателя помнит несколько кузовов и ничего не путает. До 06.09.2026 фильтры кузова не
-       сохранялись вовсе, и вторая такая же машина разбиралась с нуля — вместе с чужими
-       номерами, которые до неё выправили руками. */
-    const XKEY = "md_to_extra";                        // зеркало extra на устройстве: память живёт и до редеплоя бэкенда
-    const CARS_MAX = 12;                               // сколько кузовов помним у одного двигателя
-    const EXTRA_MAX = 1800;                            // потолок поля extra, знаков (колонка листа)
-    let extraLocal = {};
-    try { extraLocal = JSON.parse(localStorage.getItem(XKEY) || "{}") || {}; } catch(e){ extraLocal = {}; }
-    const extraSave = () => { try { localStorage.setItem(XKEY, JSON.stringify(extraLocal)); } catch(e){} };
-    // extra записи: с листа, а если лист его ещё не отдаёт (старый скрипт) — из зеркала
     function extraOf(e){
-      const raw = (e && e.extra) || (e && extraLocal[e.id]) || "";
+      const raw = e?.extra;
       try { const x = JSON.parse(raw || "{}"); return x && typeof x === "object" ? x : {}; } catch(err){ return {}; }
     }
-    // фильтры кузова, запомненные для этой машины: {air:{n,c,p}, cabin:…, fuel:…}
-    function carFilters(e, key){
-      const cars = extraOf(e).cars;
-      const rec = key && cars && cars[key];
-      return (rec && rec.f) || null;
-    }
-    // ключ машины из карточки каталога. Модель и кузов обязательны: без них ключ описывал бы
-    // двигатель, а не машину, и фильтры X5 уехали бы на X7
     const nameKey = s => String(s || "").toUpperCase().replace(/[^A-Z0-9А-ЯЁ]+/g, "");   // без регистра и пробелов
-    const keyPart = s => nameKey(s).slice(0, 24);                                        // часть ключа машины
-    function vinCarKey(){
-      const c = (vin && vin.status === "ok" && vin.car) || null;
-      if(!c) return "";
-      const k = [c.brand, c.model, c.body, c.engineFull || c.engine, Number(c.cc) || ""].map(keyPart);
-      return k.filter(Boolean).length >= 3 ? k.join("|") : "";
-    }
-    /* Имя машины для чипа. Ключ для сверки хорош, а для глаз — нет: он без регистра и пробелов
-       («Q7QUATTRO30TDI»). Поэтому вместе с фильтрами кладём и подпись, как машина называется
-       у каталога: модель и кузов. Марку не повторяем — она уже стоит в названии двигателя. */
-    function vinCarTitle(){
-      const c = (vin && vin.status === "ok" && vin.car) || null;
-      if(!c) return "";
-      const model = String(c.model || "").trim().slice(0, 28);
-      return [model, String(c.body || "").trim()].filter(Boolean).join(" · ").slice(0, 40);
-    }
-    // подпись машины: своя, а у записей до 09.09.2026 её нет — собираем из ключа (модель · кузов)
-    const carLabel = (key, car) => {
-      if(car && car.t) return car.t;
-      const p = String(key || "").split("|");
-      return [p[1], p[2]].filter(Boolean).join(" · ") || String(key || "");
-    };
-    /* Машины, которые помнит запись двигателя: свежая сверху — ею и пользовались последней.
-       Разобранная сейчас по VIN машина стоит в списке всегда, даже если запоминать у неё ещё
-       нечего: иначе после разбора чип «моей» машины не появлялся бы до первой правки фильтра. */
-    function carsOf(e){
-      const cars = extraOf(e).cars || {};
-      const out = Object.keys(cars).map(k => ({ key:k, label: carLabel(k, cars[k]), ts: (cars[k] && cars[k].ts) || "" }));
-      out.sort((a, b) => String(b.ts).localeCompare(String(a.ts)) || a.label.localeCompare(b.label, "ru"));
-      const vk = vinCarKey();
-      if(vk && !out.some(c => c.key === vk)) out.unshift({ key: vk, label: vinCarTitle() || carLabel(vk), ts: "" });
-      return out;
-    }
-    /* Какая машина сейчас в смете. Разбор по VIN определяет её сам, но выбор РУКАМИ сильнее:
-       его сделал человек, который смотрит на машину, а разбор мог остаться от предыдущей. */
-    function curCarKey(){ return carSel || vinCarKey(); }
-    /* Цена фильтра, запомненная за машиной. Ключ — слот и номер без пробелов и дефисов
-       («air:LX111»), номера нет — фирма. Цена привязана к НОМЕРУ, а не к слоту: другой фильтр
-       не получит чужую цену, а перебор вариантов не стирает цену того, что выбирали раньше. */
-    const PR_MAX = 8;                                  // цен на одну машину; лишними уходят самые старые
-    const priceKey = (id, part) => {
-      if(!part || !part.name) return "";
-      const c = String(part.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-      return id + ":" + (c || "=" + nameKey(part.name)).slice(0, 26);
-    };
     const filterPart = (e, id) => id === "oil" ? splitFilter(e && e.filterName) : slots[id];
     const freshDay = iso => { const days = (new Date() - new Date(iso)) / 864e5;
       return /^\d{4}-\d{2}-\d{2}$/.test(String(iso)) && days >= 0 && days <= FRESH_DAYS; };
-    function memPrice(e, id){
-      const k = priceKey(id, filterPart(e, id)), key = curCarKey();
-      const car = k && key && (extraOf(e).cars || {})[key];
-      const m = car && car.pr && car.pr[k];
-      return Array.isArray(m) && Number(m[0]) > 0 ? { p: Number(m[0]), d: String(m[1] || "") } : null;
-    }
     // цена строки сметы: вписанная в этой смете, иначе запомненная за машиной (stale — старше FRESH_DAYS)
     function priceOf(e, id){
       if(filterPrices[id] !== undefined) return { p: filterPrices[id] };
-      const m = memPrice(e, id);
+      const m = kitPrice(e,id);
       return m ? { p: m.p, mem: m.d, stale: !freshDay(m.d) } : { p: null };
     }
     /* ---- Свечи (TO_PLUGS) ------------------------------------------------------
@@ -10752,116 +10667,17 @@
       const unknown = variants.some(v => v.sum == null);
       return { stale, unknown, text: CDOC.block({ head: saleMode && kind.saleLead || kind.lead, variants }) };
     }
-    // выбор свечи → в запись двигателя; setEngine заодно сохраняет память по текущей машине
+    // Выбор свечи входит в черновик комплекта.
     function setPlug(e, val){
       const x = extraOf(e);
       if(val) x.plug = val; else delete x.plug;
-      // «{}», а не пустая строка: пустой extra читается из зеркала устройства (extraOf),
-      // и забытая свеча вернулась бы оттуда
       setEngine(Object.assign({}, e, { extra: JSON.stringify(x) }));
     }
-    /* Id записи — из имени двигателя, а не случайный. Тот же двигатель, разобранный второй раз
-       или на другом устройстве, попадает в ТУ ЖЕ строку листа (upsert по id), а не заводит
-       двойника: каталог для того и общий. */
-    const engId = name => "eng-" + String(name || "").toLowerCase()
-      .replace(/[^a-z0-9а-яё]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48);
-    // один и тот же артикул у разных источников пишется по-разному: «AP 003/7» и «AP003/7»
-    const numEq = (a, b) => String(a || "").toUpperCase().replace(/[^A-Z0-9]/g, "")
-                         === String(b || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-
-    function saveCache(){ try { localStorage.setItem(CKEY, JSON.stringify({ engines, pending })); } catch(e){} }
-    (function loadCache(){ try { const c = JSON.parse(localStorage.getItem(CKEY) || "null");
-      if(c){ engines = Array.isArray(c.engines) ? c.engines : []; pending = Array.isArray(c.pending) ? c.pending : []; } } catch(e){} })();
-
-    // вид каталога: таблица + локальные поверх (локальное новее), без удалённых, по алфавиту
+    let kitEngine = null;
+    const byId = id => kitEngine?.id === id ? kitEngine : null;
     function view(){
-      const m = new Map();
-      for(const e of engines) if(e && e.id) m.set(e.id, e);
-      for(const p of pending) if(p && p.id) m.set(p.id, p);
-      return [...m.values()].filter(e => e.status !== "del")
-        .sort((a, b) => String(a.name).localeCompare(String(b.name), "ru"));
-    }
-    /* Временной записи из VIN больше нет: разбор кладёт машину в каталог сразу и сам (владелец
-       06.09.2026 — «+ двигатель из VIN убрать, пусть сразу сохраняется в базу»). Раньше запись
-       жила до перезагрузки, и не нажавший «Сохранить в каталог» назавтра вводил всё заново.
-       Значит, запись всегда обычная — из каталога. */
-    const byId = id => view().find(e => e.id === id) || null;
-
-    // updated — дата сверки цены, а не версия записи. Подтверждаем все сохраняемые поля.
-    function engineConfirmed(p, n){
-      // Те же пределы, что у kind:"engine" в GS: подтверждаем реально записываемые значения.
-      const limits = { id:60, name:80, fuel:20, oilKey:60, filterName:60, status:10, updated:10, extra:2000 };
-      return Object.keys(limits).every(k => {
-        const s = String(p[k] || "");
-        return (k === "id" || k === "name" ? s.trim() : s).slice(0, limits[k]) === String(n[k] || "");
-      }) && (Number(p.litres) || 0) === (Number(n.litres) || 0);
-      // filterPrice намеренно не сверяем: postEngine всегда пишет 0 (цены вводятся вручную).
-    }
-    // читаем двигатели из таблицы (общий загрузчик каналов, как Заметки)
-    function loadEngines(){
-      if(!SHEET_API) return;
-      // токен обязателен с 2026-09-03: читающие ручки закрыты общими воротами в doGet
-      jsonpChannel(SHEET_API + "?type=engines&token=" + encodeURIComponent(SHEET_TOKEN),
-                   "двигатели ТО", "engines", data => {
-        if(data && Array.isArray(data.engines)){
-          engines = data.engines;
-          pending = pending.filter(p => !engines.some(n => engineConfirmed(p, n)));
-          warnOld = false;
-          saveCache(); updateAll(); window.refreshFlow?.();
-        } else if(data){ warnOld = true; updateAll(); }   // старый скрипт — записи живут локально
-      });
-    }
-
-    /* upsert записи: оптимистично локально + POST в таблицу (no-cors), затем перечитка.
-       Запись теперь идёт САМА — на каждую правку в смете и на каждый разбор VIN, — поэтому
-       у неё две скорости. upsert: сохранить сейчас (форма, удаление, кнопка «Цена верна»).
-       upsertSoon: показать сразу, а в таблицу отправить одной строкой через паузу — иначе
-       набор литража «7» дал бы строку листа на каждую цифру. */
-    const SAVE_MS = 1500;                              // пауза «человек допечатал» перед записью в таблицу
-    let saveT = null;
-    const saveQueue = new Map();
-    function postEngine(rec){
-      if(!SHEET_API) return;
-      postChannel(SHEET_API, { token: SHEET_TOKEN, kind:"engine", id: rec.id, name: rec.name,
-                    fuel: rec.fuel, oilKey: rec.oilKey, litres: rec.litres, filterName: rec.filterName,
-                    filterPrice: 0, extra: rec.extra || "",
-                    status: rec.status || "", updated: rec.updated },
-                  "двигатель ТО", "engine")
-        .then(() => { setTimeout(loadEngines, 2500); setTimeout(loadEngines, 9000); })
-        .catch(() => {});
-    }
-    function keepLocal(rec){
-      pending = pending.filter(p => p.id !== rec.id);
-      pending.push(rec);
-      // зеркало extra: старый скрипт таблицы это поле не вернёт, а память по машине нужна уже сегодня
-      if(rec.extra){ extraLocal[rec.id] = rec.extra; extraSave(); }
-      saveCache();
-    }
-    function upsertSoon(rec){
-      keepLocal(rec);
-      saveQueue.set(rec.id, rec);
-      clearTimeout(saveT);
-      saveT = setTimeout(flushSave, SAVE_MS);
-    }
-    function flushSave(){
-      clearTimeout(saveT); saveT = null;
-      const q = [...saveQueue.values()]; saveQueue.clear();
-      for(const r of q) postEngine(r);
-    }
-    function upsert(rec){ upsertSoon(rec); flushSave(); updateAll(); }
-    // уходим со страницы (свернули вкладку, переключились) — недописанное отправляем сейчас
-    document.addEventListener("visibilitychange", () => { if(document.hidden) flushSave(); });
-
-    /* Сохранение записи из сметы. Пишем ТОЛЬКО когда что-то реально изменилось: иначе каждый
-       разбор VIN добавлял бы в лист строку, в которой не поменялось ни одного знака. */
-    const engFields = e => JSON.stringify([e.name, e.fuel || "", e.oilKey || "", Number(e.litres) || 0,
-      e.filterName || "", Number(e.filterPrice) || 0, e.extra || "", e.status || ""]);
-    function saveEngine(next, prev){
-      next = Object.assign({}, next, { filterPrice:0 }); // историческая цена не становится ценой будущей сметы
-      if(prev && engFields(next) === engFields(prev)) return prev;
-      next.updated = todayISO();                        // дата изменения записи; цены фильтров в ней больше нет
-      upsertSoon(next);
-      return next;
+      return kitList.map(({id,data}) => ({id,name:data.title,fuel:data.engine.fuel,motor:data.engine.name}))
+        .sort((a,b)=>a.name.localeCompare(b.name,"ru"));
     }
 
     /* ---- смета: единый расчёт для карточки И копи-текста (расходиться им не из чего).
@@ -10903,7 +10719,7 @@
         const pr = priceOf(e, s.id);
         push(s.label + " " + v.name, pr.p, { slot: s.id, code: v.code, edit: "slot:" + s.id,
           part: { name: v.name, code: v.code, cap: s.label }, stale: pr.stale, mem: pr.mem });
-        if(!saleMode) pushKey(s.work);
+        if(!saleMode && s.work) pushKey(s.work);
       }
       return { rows, sum, stale, unknown, litres };
     }
@@ -10971,25 +10787,25 @@
         <div class="to-vinpanel">
           <div class="to-vin-heading"><span class="to-vin-icon" aria-hidden="true">${ICO.car}</span>
             <div><h3 class="to-section-title">Подобрать по VIN</h3>
-              <p class="to-note">Найдём машину и номера фильтров для сметы.</p></div>
+              <p class="to-note">Вставь VIN. Поиск начнётся автоматически.</p></div>
           </div>
           <div class="to-vin">
             <label class="to-vin-label"><span class="to-cap">VIN автомобиля</span>
-            <input class="ui-input" id="to-vin" type="text" maxlength="19" autocomplete="off" spellcheck="false"
+            <input class="ui-input" id="to-vin" type="text" autocomplete="off" spellcheck="false"
               placeholder="VIN — 17 знаков" aria-label="VIN автомобиля">
             </label>
             <button class="ui-btn ui-btn--primary" id="to-vin-go" type="button">${ICO.search} Разобрать</button>
           </div>
-          <div class="to-note">Цену фильтра вводишь один раз — такая же машина получит её сама. Масло и работы считаются из прайса.</div>
+          <div class="to-note">При точном совпадении подставим сохранённый комплект и цены фильтров. Масло и работы считаются из прайса.</div>
         </div>
         <div id="to-vinbox"></div>
-        <div id="to-warn" hidden></div>
+        <div id="to-kits"></div>
         <div id="to-formwrap" class="to-anchor" hidden></div>
         <div id="to-body" class="to-anchor"></div>
         <div class="to-cat">
           <div class="to-cat-top">
-            <div class="to-cat-heading"><span class="to-cap">Каталог двигателей · без VIN</span>
-              <h3 class="to-section-title">Выбрать двигатель</h3></div>
+            <div class="to-cat-heading"><span class="to-cap">Каталог комплектов</span>
+              <h3 class="to-section-title">Выбрать комплект</h3></div>
             <span class="to-cat-count" id="to-count"></span>
             <button class="ui-btn ui-btn--secondary ui-btn--sm" id="to-cat-toggle" type="button"
               aria-expanded="true" aria-controls="to-list"></button>
@@ -11005,7 +10821,6 @@
       </div>`;
     const searchEl = root.querySelector("#to-search");
     const addBtn   = root.querySelector("#to-add");
-    const warnEl   = root.querySelector("#to-warn");
     const formWrap = root.querySelector("#to-formwrap");
     const listEl   = root.querySelector("#to-list");
     const bodyEl   = root.querySelector("#to-body");
@@ -11017,12 +10832,10 @@
     const vinBox   = root.querySelector("#to-vinbox");
 
     /* ---- Подбор по VIN ----------------------------------------------------------
-       Apps Script (vin/part) возвращает машину и варианты фильтров из каталога и прайса.
-       Продажные цены в ответе part не используем: цены сметы задаёт человек.
-       Внешний сервис здесь ускоритель, а не зависимость: не ответил — блок молчит,
-       слоты и карточка заполняются руками ровно как раньше. */
-    let vin = null;                                    // {status, car, filters, price:{slot}, sel:{slot}}
-    let vinRecId = null;                               // запись каталога, которую подняла эта машина
+       Сначала собственный комплект, затем карточка VIN с вариантами фильтров.
+       Цены берём только из проверенной комплектации или ручного ввода. */
+    let vin = null;                                    // {status, car, filters, choices, bound}
+    let vinRecId = null;                               // запись текущего расчёта по VIN
     let vinOwnEdit = "";                               // слот, у которого сейчас открыто поле «свой номер»
     let jseq = 0;
     /* Сколько ждём ответа. Разбору VIN дано втрое больше остальных: на бэкенде это цепочка
@@ -11053,47 +10866,22 @@
         document.head.appendChild(s);
       });
     }
-    const VIN_SLOTS = [{ id:"oil", cap:"Масляный" }, { id:"air", cap:"Воздушный" }, { id:"cabin", cap:"Салонный" }];
-    // выбранный вариант слота: первый — тот, что подобрал бэкенд по приоритету владельца
-    function vinChosen(slot){
-      const p = vin && vin.price && vin.price[slot];
-      if(!p || p.status !== "ok" || !p.picked) return null;
-      const list = [p.picked].concat(p.alts || []);
-      return list[(vin.sel && vin.sel[slot]) || 0] || p.picked;
-    }
-    /* Якорь слота — номер, от которого пляшет весь подбор цены. Сначала подтверждённый
-       каталогом производителя (он привязан к ЭТОЙ машине), и только если каталог промолчал —
-       первый из кросс-таблицы, как было до 06.09.2026. Разница не косметическая: на Infiniti
-       QX80 кросс-таблица давала семь разных MAHLE, и правильного среди них не было вовсе. */
-    function vinAnchor(f){
-      if(!f) return null;
-      /* Свой номер бьёт всё остальное. Его вписывает человек, посмотрев дилерский каталог по
-         VIN, — это единственный источник, который знает КОНКРЕТНУЮ машину, а не похожую.
-         Каталог фильтров держит европейский парк, кросс-таблица отвечает «что похоже на этот
-         ALCO»; на Infiniti QX80 06.09.2026 оба ошиблись, а верный номер у владельца был. */
-      // src: own — вписан руками сейчас, mem — подставлен из памяти по этой же машине
-      if(f.pick && f.pick.num){
-        /* Запомненный номер, который каталог для этой машины и подтверждает, — это не «как в
-           прошлый раз», а «каталог»: пометка должна говорить самое сильное, что о номере
-           известно. «Как в прошлый раз» остаётся там, где память и каталог РАЗОШЛИСЬ, — а
-           расходятся они ровно тогда, когда каталог однажды ошибся и его поправили руками. */
-        if(f.pick.src === "mem"){
-          const same = (f.confirmed || []).find(c => c && c.num && numEq(c.num, f.pick.num));
-          if(same) return { brand: same.brand, num: same.num, src: same.src || "vin" };
-        }
-        return { brand: f.pick.brand || "", num: f.pick.num, src: f.pick.src || "own" };
+    const VIN_SLOTS = [{ id:"oil", cap:"Масляный" }, { id:"air", cap:"Воздушный" },
+      { id:"cabin", cap:"Салонный" }, { id:"fuel", cap:"Топливный" }];
+    // Кроссы — подсказки, даже если нашёлся ровно один MAHLE. Разные суффиксы не склеиваем.
+    function vinOptions(f = {}){
+      const options = new Map();
+      function add(item, confirmed){
+        if(!item || !item.brand || !item.num) return;
+        const brand = String(item.brand).trim(), num = String(item.num).trim();
+        if(!brand || !num) return;
+        const key = brand.toUpperCase() + "|" + num.toUpperCase().replace(/[\s-]/g, "");
+        if(!options.has(key) || confirmed) options.set(key, { brand, num, confirmed });
       }
-      const c = (f.confirmed || [])[0];
-      if(c && c.num) return { brand: c.brand, num: c.num, src: c.src || "vin" };
-      const o = (f.ours || [])[0];
-      return o ? { brand: o.brand, num: o.num, src: "" } : null;
-    }
-    /* Все подтверждённые номера слота — «БРЕНД НОМЕР» через «|». Сервер по ним отсеет соседей
-       того же бренда: у воздушного QX80 рядом с подтверждённым FILTRON AP 003/7 в кроссах
-       лежат AP 003/2 и AP 003/3 — тот же бренд, другая машина. */
-    function vinConf(f){
-      return ((f && f.confirmed) || []).filter(c => c && c.brand && c.num)
-        .map(c => c.brand + " " + c.num).join("|");
+      for(const entry of f.ours || []) add(entry, false);
+      for(const entry of f.confirmed || []) add(entry, entry?.src === "vin");
+      const rank = v => /^MAHLE$/i.test(v.brand) ? 0 : 1;
+      return [...options.values()].sort((a,b) => rank(a) - rank(b));
     }
     // имя записи: марка + код двигателя + объём. Модель и кузов НЕ включаем — один двигатель
     // стоит в разных машинах, иначе каталог зарастёт дублями (B57 в X5, X6, X7 — одна запись)
@@ -11104,8 +10892,8 @@
     }
     function vinFuel(){
       const f = String((vin && vin.car && vin.car.fuel) || "").toUpperCase();
-      if(/DIES/.test(f)) return "дизель";
-      if(/PETR|GASOL|BENZ/.test(f)) return "бензин";
+      if(/DIES|ДИЗЕЛ/.test(f)) return "дизель";
+      if(/PETR|GASOL|BENZ|БЕНЗ/.test(f)) return "бензин";
       return "";
     }
     /* КПП и привод каталог отдаёт как на своей странице — часто по-английски (AUTOMATIC,
@@ -11292,14 +11080,15 @@
        первый разбор в работе и отправил в каталог ВТОРОЙ обход той же машины: лишний слот
        суточного бюджета и строки-близнецы в листе (01.09.2026, 09:03:32 и 09:03:36). Раз он
        не ходит в сеть каталога, ему хватает обычного ожидания. */
-    async function vinAsk(raw, key, mine){
+    async function vinAsk(raw, key, mine, fresh=false){
       const q = "type=vin&token=" + encodeURIComponent(SHEET_TOKEN) +
-                "&key=" + encodeURIComponent(key) + "&q=" + encodeURIComponent(raw);
+                "&key=" + encodeURIComponent(key) + "&q=" + encodeURIComponent(raw) + (fresh ? "&fresh=1" : "");
       try { return await jsonp(q, JSONP_VIN_MS); }
       catch(err){
         if(String(err && err.message) !== "timeout" || vin !== mine) throw err;
         mine.again = true; updateVin();                // экран честно говорит, что идёт вторая попытка
         await new Promise(r => setTimeout(r, 2000));   // даём бэкенду дописать разбор в лист
+        if(vin !== mine) return;
         return await jsonp(q + "&cached=1", JSONP_MS);
       }
     }
@@ -11308,204 +11097,281 @@
        ввода никто не блокирует. Поэтому у каждого разбора есть свой объект состояния, и перед
        записью мы сверяем, что он всё ещё текущий (`vin !== mine` → тихо уходим). Иначе цены
        и фильтры прошлой машины дописывались бы в карточку новой. */
+    function vinReset(){
+      resetKitForVin();
+      vin = vinRecId = null;
+      vinOwnEdit = "";
+      updateVin(); updateList(); updateCard();
+    }
+    const normalizedVin = () => vinInp.value.toUpperCase().replace(/[\s-]/g, "");
     async function vinGo(){
-      const raw = String(vinInp.value || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 17);
-      if(raw.length < 11){ vin = { status:"short" }; updateVin(); return; }
+      const raw = normalizedVin();
+      if(vin?.vin === raw && ["load","ok","choose"].includes(vin.status)) return;
+      vinReset();
+      if(!/^[A-HJ-NPR-Z0-9]{17}$/.test(raw)){ vin = {status:"short"}; updateVin(); return; }
+      vinInp.value = raw;
       const key = vinKey();
-      if(!key){ vin = { status:"key" }; updateVin(); return; }   // ключа нет — сначала спросим его
-      const mine = vin = { status:"load", vin: raw };
+      if(!key){ vin = { status:"key", vin:raw }; updateVin(); return; }
+      const mine = vin = { status:"load", vin:raw };
       updateVin();
       let d;
-      try { d = await vinAsk(raw, key, mine); }
-      catch(err){
-        if(vin !== mine) return;
-        vin = { status:"err", err: String(err && err.message) === "timeout" ? "slow" : "net" };
+      try {
+        if(await loadBoundKit(raw,key,mine) || vin!==mine) return;
+        d = await vinAsk(raw, key, mine);
+      } catch(err){
+        d = {error:err?.message === "timeout" ? "slow" : "net"};
+      }
+      if(vin !== mine) return;
+      if(d && (d.error === "key" || d.error === "keyoff")){
+        if(d.error === "key") vinKeySet("");
+        vin = { status:"key", vin:raw, err:d.error }; updateVin(); return;
+      }
+      if(Array.isArray(d?.variants) && d.variants.length && (!d.error || d.error === "ambiguous")){
+        vin = {status:"choose", vin:raw, variants:d.variants};
         updateVin(); return;
       }
-      if(vin !== mine) return;                         // пока ждали, начали разбирать другую машину
-      if(d && (d.error === "key" || d.error === "keyoff")){
-        if(d.error === "key") vinKeySet("");             // ключ не подошёл — не держим его на устройстве
-        vin = { status:"key", err: d.error }; updateVin(); return;
+      if(!d?.car || d.error || ![d.car.brand,d.car.model,d.car.engine,d.car.engineFull].some(Boolean)){
+        vin = { status:"err", vin:raw, err:d?.error || "format" }; updateVin(); return;
       }
-      if(!d || d.error){ vin = { status:"err", err:(d && d.error) || "err" }; updateVin(); return; }
-      const cur = vin = { status:"ok", vin: raw, car: d.car || {}, filters: d.filters || {}, price: {}, sel: {} };
-      slots = { air:null, cabin:null, fuel:null };     // новая машина — старые фильтры не её
-      vinTakeEngine();                                 // запись из каталога (или новая) + память по этой машине
-      catOpen = false;                                 // машина пришла из VIN — каталог не нужен, не разводим смету и фильтры
-      updateVin(); updateList(); updateCard();
-      for(const s of VIN_SLOTS) vinAskPrice(cur, s.id);  // варианты фильтров — параллельно по слотам
+      vinResult(raw, d);
+    }
+
+    function vinResult(raw, d){
+      const cur = vin = {status:"ok", vin:raw, car:d.car, filters:d.filters || {}, choices:{}};
+      vinTakeEngine();
+      catOpen = false;
+      if(applyExactKit(cur.car,raw)) return;
+      for(const {id} of VIN_SLOTS){
+        const list = cur.choices[id] = vinOptions(cur.filters[id]);
+        if(list.length === 1 && list[0].confirmed) vinApplySlots(id, list[0], true);
+      }
+      setEngine(kitEngine);
       updateVin();
     }
 
-    /* Цена и наши бренды для одного слота. Вынесено из разбора, потому что спрашивать
-       приходится не один раз: сразу после VIN, когда менеджер вписал свой номер и когда номер
-       подставился из памяти по этой же машине.
-       При своём и запомненном номере `conf` НЕ шлём: он собран из подтверждения каталога, а
-       свой номер как раз и появляется там, где каталог ошибся — фильтровать по нему значило бы
-       отсечь правильные позиции неправильным списком. */
-    function vinAskPrice(cur, slotId){
-      const f = cur.filters[slotId];
-      const a = vinAnchor(f);
-      if(!a) return;
-      const key = vinKey();
-      if(!key) return;
-      cur.price[slotId] = { status:"load" };
-      jsonp("type=part&token=" + encodeURIComponent(SHEET_TOKEN) +
-            "&key=" + encodeURIComponent(key) +
-            "&art=" + encodeURIComponent((a.brand ? a.brand + " " : "") + a.num) +
-            "&conf=" + encodeURIComponent(a.src === "own" || a.src === "mem" ? "" : vinConf(f)))
-        .then(r => { cur.price[slotId] = (r && !r.error && r.picked)
-            ? { status:"ok", picked:r.picked, alts:r.alts || [], oem: r.oem || [] }
-            : { status:"err", oem:(r && r.oem) || [] };
-          if(vin !== cur) return;                    // машину сменили — экран уже не наш
-          vinApplySlots(); updateVin(); })
-        .catch(() => { cur.price[slotId] = { status:"err" };
-          if(vin === cur) updateVin(); });
-    }
-
-    /* Свой номер: запомнить на экране, спросить по нему цену и отправить в лист «VIN».
-       Запись «в фоне» — ответ Apps Script непрозрачен (no-cors), поэтому подтверждает не он,
-       а то, что при следующем разборе этой машины номер приезжает уже из листа. Пустая строка
-       снимает отметку: ошиблись — стёрли и вернулись к обычному подбору. */
-    function vinOwnSet(slotId, numRaw){
-      if(!vin || vin.status !== "ok") return;
-      const num = String(numRaw || "").trim().slice(0, 40);
-      const f = vin.filters[slotId] = vin.filters[slotId] || { alco:"", ours:[], oem:[] };
-      if(num) f.pick = { num: num, brand: "" };
-      else delete f.pick;
+    function vinOwnSet(id, value){
+      const num = String(value || "").trim();
+      const brand = vinBox.querySelector("#to-own-brand-" + id).value.trim();
+      if(!num || !brand){ vinBox.querySelector(!brand ? "#to-own-brand-" + id : "#to-own-" + id).focus(); return; }
       vinOwnEdit = "";
-      if(vin.sel) vin.sel[slotId] = 0;               // номер сменился — выбор варианта начинаем заново
-      manual[slotId] = false;
-      delete filterPrices[slotId];                   // новый номер — его цена из памяти машины или пусто
-      delete vin.price[slotId];
-      updateVin(); updateCard();
-      vinAskPrice(vin, slotId);
-      postChannel(SHEET_API, { kind:"vin-pick", token: SHEET_TOKEN, vinkey: vinKey(),
-        vin: vin.vin, slot: slotId, num: num }, "свой номер фильтра", "vin-pick")
-        .catch(() => {});                            // не сохранилось — на экране номер всё равно работает
+      vinApplySlots(id, {brand, num});
+      updateVin();
     }
 
-    /* Разобрали VIN → запись двигателя берётся из каталога, а нет такой — заводится сама.
-       Имя собирается из тех же полей каталога («INFINITI VK56VD 5.6»), поэтому вторая такая же
-       машина попадает в ТУ ЖЕ запись, а не плодит двойника. Из записи сразу приезжают масло,
-       литраж и масляный фильтр; из памяти по кузову — воздушный, салонный и топливный. */
-    function vinTakeEngine(){
-      if(!vin || vin.status !== "ok") return;
-      const name = vinEngineName() || ("Машина " + vin.vin.slice(-6));
-      // имя сверяем без регистра и пробелов: «BMW B47 2.0» и «BMW  b47 2.0» — одна запись,
-      // иначе рядом с заведённым руками двигателем вырос бы его двойник из VIN
-      const same = nameKey(name);
-      let rec = view().find(e => nameKey(e.name) === same);
-      if(!rec){
-        rec = { id: engId(name), name: name, fuel: vinFuel(),
-                oilKey: (TO_OILS[0] && TO_OILS[0].key) || "", litres: 0,
-                filterName: "", filterPrice: 0, extra: "", status: "", updated: todayISO() };
-        upsertSoon(rec);                              // сразу в каталог: заводить машину руками больше не надо
+    // data/oil-check/oil.json · review.withFilterLitres или review.portalHint. Без VIN и цен.
+    // Марка, модель, кузов, год, двигатель, см³, кВт, привод, полный код, литры или подсказка, условия по VIN.
+    const oilNorms = [
+      ["AUDI","A7 SPORTBACK QUATTRO 2.0","4KA","2021","DLHA","1984","180","4WD","",5.2,{"basis":"по сервисным данным"}],
+      ["BMW","X6","G06","2020","B57","3000","","4WD","B57D30O0","GT29 подтверждает 195 кВт и B57D30O0. Eurol даёт 6,5 л. Проверь учёт фильтра.",{"type":"GT29","choices":[6.5]}],
+      ["HYUNDAI","SANTA FE","DM","2016","D4HB","2200","","4WD","","6,3 л. Руководство для DM. MASUMA даёт 6,9 л. Сверь поддон.",{"choices":[6.3,6.9]}],
+      ["TOYOTA","CAMRY/HYBRID (CHINA)","SED","2023","A25AFKS","","","","","4,5 л. По руководствам других рынков. Для Китая проверь исполнение щупа.",{"choices":[4.5]}],
+      ["SUBARU","OUTBACK","BT","2021","FB25","2498","138","4WD","",4.2],
+      ["AUDI","Q7 QUATTRO 3.0 TDI","4MB","2019","CVMD","","","4WD","","MASUMA для CVMD 183 кВт даёт 6,1 л. Eurol заканчивается раньше. Сверь исполнение Q7.",{"choices":[6.1]}],
+      ["VOLKSWAGEN","TOUAREG","CR7","2021","CVMD","","","4WD","",6.1],
+      ["BMW","X5","G05","2019","B58C","3000","","4WD","B58B30M1",6.5],
+      ["AUDI","Q7 QUATTRO 3.0 TDI","4MB","2017","CVMD","","","4WD","",6.1,{"basis":"по сервисным данным"}],
+      ["VOLKSWAGEN","TOUAREG","CR7","2019","CVMD","","","4WD","",6.1],
+      ["MAZDA","CX-5","KF","2019","PE","2000","","4WD","",4.2],
+      ["INFINITI","QX80","Z62","2018","VK56VD","5552","298","4WD","",6.5],
+      ["LAND ROVER","RANGE ROVER","L405","2021","3.0L Diesel","3000","","","",5.9,{"engineSign":"K","basis":"по документации","detail":"Восьмой знак K указывает на TDV6. Таблица L405 с заменой фильтра даёт 5,9 л. Норма 8,8 л относится к рядной шестёрке."}],
+      ["BMW","X5","G05","2021","B57O","3000","183","4WD","B57D30O0","CV69 указывает на 195 кВт, в карточке 183 кВт. Сверь топливо и мощность до выбора 6,5 л.",{"type":"CV69","choices":[6.5]}],
+      ["VOLKSWAGEN","TOUAREG","CR7","2022","CVMD","","","4WD","",6.1],
+      ["BMW","530D XDRIVE","F10","2011","N57","3000","","4WD","N57D30O1","ETK по типу даёт 6,5 л, BMW 7,2 л, MASUMA 8,3 л. Сверь поддон и месяц выпуска.",{"type":"FV15","choices":[6.5,7.2,8.3]}],
+      ["BMW","X7","G07","2021","B57D","3000","","4WD","B57D30T2","TB49 подтверждает 40d 250 кВт. По BMW 7 л. Уточни учёт фильтра.",{"type":"TB49","choices":[7]}],
+      ["JEEP","GRAND CHEROKEE","WK","2017","EHW","3000","","4WD","3.0L V6 24V VVT ENGINE W/ESS",5.6],
+      ["AUDI","A6 2.0","4A2","2023","DPAA","","","2WD","",5.2],
+      ["BMW","5","G30","2020","B57","3000","","4WD","B57D30O0","Тип 39AH указывает на O2 210 кВт и 7 л, карточка на O0 195 кВт и 6,5 л. Проверь двигатель.",{"type":"39AH","choices":[7,6.5]}],
+      ["SKODA","KAROQ","ND7","2021","DJKA","","","2WD","",4],
+      ["JETOUR","TRAVELLER T2","","2024","SQRF4J20","1998","","4WD","",4],
+      ["AUDI","Q7 quattro 3.0 TDI","4MG","2022","CVMD","","","4WD","",6.1,{"basis":"по сервисным данным"}],
+      ["BMW","X3 M40D","G01","2019","B57","3000","","4WD","B57D30T0",6.5,{"type":"TX95","basis":"по сервисным данным"}],
+      ["BMW","530D XDRIVE","F10","2015","N57","3000","","4WD","N57D30O1","ETK по типу даёт 6,5 л, BMW 7,2 л, MASUMA 8,3 л. Сверь поддон и месяц выпуска.",{"type":"5D39","choices":[6.5,7.2,8.3]}],
+      ["BMW","X5","G05","2019","B57S","3000","","4WD","B57D30S0",6.5,{"type":"CV01","basis":"по сервисным данным"}],
+      ["VOLKSWAGEN","TIGUAN 2.0 BLUEMOTION TECHNOLOGY","AX1","2022","DTSB","","","2WD","",5.5],
+      ["MERCEDES-BENZ","CLA 250 4MATIC COUPE / CLA 260 4MATIC COUPE","","2021","260.920","2000","","4WD","",5.5],
+      ["BMW","5","G30","2021","B46D","2000","","2WD","B46B20O1","Bimer даёт 5,25 или 5,75 л, MASUMA 4 л. Проверь рынок и поддон 11BH.",{"type":"11BH","choices":[5.25,5.75,4]}],
+      ["BMW","X5","G05","2020","XD5T","3000","","4WD","B57D30T2","TH49 соответствует 40d 250 кВт, обозначения двигателя различаются. Сверь норму 7 л по BMW.",{"type":"TH49","choices":[7]}],
+      ["CHEVROLET","CAMARO","1A2","2019","LTG","2000","","","ENGINE GAS, 4 CYL, 2.0L, SIDI, L4, ALUM DOHC, VVT, TURBO E85 MAX","Без KC4 — 4,7 л, с внешним маслорадиатором KC4 — 5,2 л. Проверь QR-код на стойке двери.",{"choices":[4.7,5.2]}],
+      ["SUBARU","FORESTER","SK","2019","20C","2000","","4WD","2000CC DOHC NA",4.4],
+      ["TOYOTA","CAMRY/HYBRID","SED","2021","A25AFKS","","","","",4.5,{"wmi":"XW7"}],
+      ["BMW","X4","G02","2020","B58D","3000","","4WD","B58B30O1","BMW для полного привода даёт 7,2 л, Eurol 7 л, MASUMA 6,5 л. Сверь рынок и год.",{"type":"2V5C","choices":[7.2,6.5,7]}],
+      ["KIA","SPORTAGE","NQ5","2022","G4FP","1600","","2WD","","4,8 л. По Kia для NQ5 1.6 T-GDi. Проверь учёт фильтра для года машины.",{"choices":[4.8]}],
+      ["BMW","5","G30","2021","B47O","2000","140","4WD","B47D20O0","5,5 л. Для 48 В. Ранняя версия — 5 л, MASUMA — 5,2 л. Сверь тип гибрида.",{"type":"31DC","choices":[5.5,5,5.2]}],
+      ["MERCEDES-BENZ","V 250EXC/L 4X2 3200","","2018","651.950","2143","139","4X2","",8.5],
+      ["AUDI","Q5 quattro 2.0 TDI","8RB","2013","CMGB","","","4WD","",5,{"basis":"по сервисным данным"}],
+      ["LEXUS","NX SERIES","WG","2015","8ARFTS","","","","",4.9],
+      ["VOLKSWAGEN","AMAROK TWIN CAB","S6B","2020","CSHA","","","4WD","",7],
+      ["VOLKSWAGEN","POLO 1.4","CK4","2021","CZCA","","","2WD","",4],
+      ["BMW","X5 XDRIVE30D","F15","2013","N57","3000","","4WD","N57D30O1",6.5,{"type":"KS41","basis":"по сервисным данным"}],
+      ["BMW","520I","F10","2016","N20","2000","","2WD","N20B20U0","5 л. По Bimer для 5A39. В ранней таблице 5,75 л. Сверь поддон.",{"type":"5A39","choices":[5,5.75]}],
+      ["VOLKSWAGEN","PASSAT SALOON BLUEMOTION TECHNOLOGY","CB2","2021","DFHA","","","2WD","",4.7],
+      ["VOLKSWAGEN","TIGUAN 4MOTION","5N2","2016","CCZD","","","4WD","",4.7],
+      ["INFINITI","QX50/EX","J50","2011","VQ25HR","2500","","4WD","",4.9,{"basis":"по документации","detail":"В руководстве EX25 с фильтром 4,9 л, без него 4,6 л. Сервисная таблица подтверждает 4,9 л. У MASUMA 4,7 л."}],
+      ["AUDI","A4 1.8","8K2","2014","CDHA","","","2WD","","MASUMA для CDHA и таблица A4 1.8 дают 4,6 л. Сверь мощность и код двигателя.",{"choices":[4.6]}],
+      ["BMW","X3","G01","2019","B57","3000","","4WD","B57D30O0",6.5,{"type":"TX71","basis":"по сервисным данным"}],
+      ["AUDI","Q7 quattro 3.0 TDI","4MB","2016","CVMD","","","4WD","",6.1,{"basis":"по сервисным данным"}],
+      ["BMW","X6","G06","2022","B57P","3000","","4WD","B57D30O2","GT81 подтверждает 210 кВт и B57D30O2. По BMW 7 л. Уточни учёт фильтра.",{"type":"GT81","choices":[7]}],
+      ["VOLKSWAGEN","JETTA","162","2013","CLRA","","","2WD","",3.6],
+      ["NISSAN","QASHQAI","J10","2008","MR20DE","2000","","2WD","",4.4],
+      ["BMW","X5 XDRIVE25D","F15","2017","N57","3000","","4WD","N57D30O1",6.5,{"type":"KT29","basis":"по сервисным данным"}],
+      ["AUDI","A6 quattro 3.0 TDI","4A2","2021","DDVE","","","4WD","","Для DDVE 170 кВт ориентир 6,1 л. Таблицы с фильтром относятся к другим версиям. Сверь мощность.",{"choices":[6.1]}],
+      ["SKODA","KODIAQ","NV7","2020","DBGC","1968","110","4WD","",5.5],
+      ["VOLKSWAGEN","TIGUAN 2.0 4MOTION","BT2","2021","CZPA","","","4WD","",5.7],
+      ["LAND ROVER","DISCOVERY","L462","2017","SC","3000","250","4WD","",8],
+      ["BMW","X1 XDRIVE20D","E84","2011","N47","2000","","4WD","N47D20O0",5.2],
+      ["BMW","X3 XDRIVE20D","F25","2013","N47","2000","","4WD","N47D20O1",5.2,{"type":"WY31","basis":"по сервисным данным"}],
+      ["BMW","X3 2.0D","E83","2009","N47","2000","","4WD","N47D20O0",5.5],
+      ["BMW","X4 XDRIVE30D","F26","2017","N57","3000","","4WD","N57D30O1","7,2 л. Для 30d 190 кВт. MASUMA даёт 6,5 л. Сверь год и исполнение.",{"type":"XX39","choices":[7.2,6.5]}],
+      ["AUDI","Q3 1.4","G2B","2021","DJSA","","","2WD","","4 л. По истории ТО. Проверь норму FAW Audi для DJSA с фильтром.",{"choices":[4]}],
+      ["BMW","3","G20","2021","B47D","2000","","4WD","B47D20O1","5,5 л. Для 48 В. MASUMA даёт 5,2 л. Проверь тип гибрида.",{"type":"5V71","choices":[5.5,5.2]}],
+      ["BMW","X4 XDRIVE20I","F26","2017","N20","2000","","4WD","N20B20U0",4.8,{"type":"XW19","basis":"по сервисным данным","detail":"XW19. Для N20 в F26 бюллетень BMW SI B11 01 15, стр. 5, и ETK дают 4,8 л. Ранняя таблица даёт 5,75 л, MASUMA 5 л."}],
+      ["GEELY","COOLRAY (BELGEE X50)","SX11","2023","JLH-3G15TD","1477","","2WD","",5.6],
+      ["BMW","320LI","G28","2021","B48","2000","","2WD","B48B20M1","5,25 л или 5,75 л. По каталогу Bimer. Сверь исполнение поддона и рынок в BMW ISTA.",{"type":"61BE","choices":[5.25,5.75]}],
+      ["VOLKSWAGEN","TOUAREG","CR7","2019","DENA","","","4WD","",6.1],
+      ["AUDI","Q7 QUATTRO I-HEV 3.0","4MG","2022","DCBD","","","4WD","",7.6],
+      ["MERCEDES-BENZ","CLA 45 AMG 4MATIC","","2014","133.980","","","4WD","",5.5],
+      ["GEELY","MONJARO (XINGYUE L)","KX11","2025","JLH-4G20TDB","1969","","4WD","",5.6],
+      ["AUDI","A4 2.0","8WC","2022","DEMB","","","2WD","",5.2],
+      ["SUBARU","FORESTER","SF","1998","EJ20J","2000","","4WD","2000CC EMPI SOHC NA","Сервисная таблица даёт 4 л, MASUMA — 4,2 л для леворульных до июля 1998 г. Сверь месяц и рынок.",{"choices":[4,4.2]}],
+      ["HAVAL","H9","","2022","GW4C20B","1967","","4WD","",5.5],
+      ["HYUNDAI","TUCSON","NX4","2022","D4HD","2000","","4WD","","5,6 л. По таблице NX4 D4HD. Сверь рынок поставки.",{"choices":[5.6]}],
+      ["LAND ROVER","DISCOVERY SPORT","L550","2017","2.0L Diesel","2000","","","",6.5],
+      ["HYUNDAI","IX25","GS","2021","G4FG","1591","","4WD","","3,6 л. По Creta 1.6 MPI. Сверь поколение и обозначение ix25.",{"choices":[3.6]}],
+      ["VOLKSWAGEN","TIGUAN 4MOTION","5N1","2009","CAWA","","","4WD","",4.7],
+      ["GAC","TRUMPCHI M8","","2026","4B20J1","1991","","2WD","",4.5],
+      ["VOLKSWAGEN","GOLF 2.0","CN1","2022","DKXA","","","2WD","","5,5 л. По истории ТО. При сливе встречается 5,3–5,6 л, при откачке — 6 л. Сверь метод и норму DKXA.",{"choices":[5.5]}],
+      ["AUDI","Q8 QUATTRO 3.0 TDI","4MN","2021","DHXA","2967","210","4WD","",6.1,{"basis":"по сервисным данным"}],
+      ["BMW","318D","G21","2023","B47","2000","","2WD","B47D20U1","11FZ подтверждает 110 кВт. Eurol даёт 5,5 л. Таблица с фильтром для 6L32. Сверь исполнение.",{"type":"11FZ","choices":[5.5]}],
+      ["PORSCHE","CAYENNE TURBO V8","9YA","2018","DCUA","3996","","4WD","",9.5],
+      ["MERCEDES-BENZ","MAYBACH S 450 4MATIC SEDAN","","2019","276.824","2996","269","4WD","",6.5],
+      ["LAND ROVER","RANGE ROVER","L405","2020","4.4L Diesel","4400","250","4WD","",9.4],
+      ["MERCEDES-BENZ","G 350BlueT4x4 2850","","2014","642.886","","","4WD","",12.5],
+      ["BMW","X1 XDRIVE20D","E84","2009","N47","2000","","4WD","N47D20O0",5.2],
+      ["MERCEDES-BENZ","GLE 400 D 4MATIC","","","656.929","","","4WD","","Руководство V167 даёт 8,5 л, WIS — 9 л. Сверь дату выпуска и редакцию инструкции.",{"choices":[8.5,9]}],
+      ["BMW","118D","F40","2019","B47","2000","","2WD","B47C20U1","7M91, 110 кВт. ETK, Motul и Eurol дают 5,5 л, MASUMA 5,2 л. Проверь по BMW.",{"type":"7M91","choices":[5.5,5.2]}],
+      ["BMW","320I XDRIVE","F30","2015","B48","2000","","4WD","B48B20M0",5.25,{"type":"8A59","basis":"по сервисным данным"}],
+      ["BMW","1","F20","2013","N13","1600","","2WD","N13B16U0","1A11 с АКП. ETK и MASUMA дают 4,2 л, ранняя таблица BMW 4,7 л. Сверь редакцию.",{"type":"1A11","choices":[4.2,4.7]}],
+      ["TOYOTA","LAND CRUISER PRADO","","2017","1GDFTV","","","","",7.7],
+      ["AUDI","Q6","G6I","2023","DVLA","","","4WD","","По истории ТО — 6,1 л, по отчётам владельцев — 6 л. Проверь норму SAIC Audi для DVL.",{"choices":[6.1,6]}],
+      ["MITSUBISHI","OUTLANDER","CW","2011","4B11","2000","","2WD","",4.4],
+      ["BMW","530D XDRIVE","G30","2018","B57","3000","","4WD","B57D30O0",6.5,{"type":"JD19","basis":"по сервисным данным"}],
+      ["BMW","X1","F49N","2020","B38C","1500","","2WD","B38A15M1","HY31. ETK даёт 4,5 л только до сентября 2019 г. Для этой машины проверь 4,5 или 4,8 л по BMW.",{"type":"HY31","choices":[4.5,4.8]}],
+      ["AUDI","Q7 QUATTRO 3.0 TDI","4LB","2015","CRCA","2967","180","4WD","","По каталогам 7,7 л, MASUMA даёт 8,2 л. Сверь таблицу Q7 4L для CRCA.",{"choices":[7.7,8.2]}],
+      ["PORSCHE","CAYENNE V6 3.0L MONO-TURBO","9YA","2021","DCBE","2995","","4WD","",7.6],
+      ["BMW","218I","F46","2017","B38","1500","","2WD","B38A15M0",4.25,{"type":"2D32","basis":"по сервисным данным"}],
+    ];
+    function vinOil(car, raw = ""){
+      const norm = v => String(v ?? "").trim().replace(/\s+/g," ").toUpperCase();
+      const fields = [car.brand,car.model,car.body,car.year,car.engine,car.cc,car.kw,car.drive].map(norm);
+      const full = norm(car.engineFull);
+      const hits = oilNorms.filter(row => fields.every((v,i) => v === norm(row[i])) &&
+        (!full || full === fields[4] || full === norm(row[8])));
+      const catalog = Number(car.litres);
+      const hasCatalog = Number.isFinite(catalog) && catalog > 0;
+      const hints = new Set(hits.filter(row => typeof row[9] === "string").map(row => row[9]));
+      const code = norm(raw);
+      const rule = hits[0]?.[10] || {};
+      if(((rule.wmi || rule.type || rule.engineSign) && code.length !== 17) ||
+         (rule.wmi && !code.startsWith(rule.wmi)) ||
+         (rule.type && (code.slice(3,7) !== rule.type || full !== norm(hits[0][8]))) ||
+         (rule.engineSign && code[7] !== rule.engineSign))
+        return {litres:0,note:"Сверь исполнение машины по VIN и введи объём с фильтром вручную."};
+      if(hints.size){
+        const extra = hasCatalog ? " RAVENOL — " + fmtL(catalog) + " л." : "";
+        return {litres:0, choices:rule.choices, note:"Требуется проверка. " + [...hints].join(" ") + extra + " После сверки выбери объём или введи вручную."};
       }
-      selId = vinRecId = rec.id;
-      manual = { oil:false, air:false, cabin:false, fuel:false };
+      const values = new Set(hits.map(row => row[9]));
+      if(hasCatalog) values.add(catalog);
+      if(values.size > 1) return {litres:0, note:"Объёмы в справочнике и каталоге расходятся. " + [...values].map(v => fmtL(v) + " л").join(" или ") + ". " + (rule.detail || "") + " Проверь исполнение и введи объём вручную."};
+      if(!values.size) return {litres:0, note:"Уточни объём масла при замене с фильтром."};
+      const litres = [...values][0];
+      const source = rule.basis || (hits.length ? "по документации" : "по каталогу RAVENOL");
+      return {litres, note:"Объём замены с фильтром " + source + " · " + fmtL(litres) + " л. " + (rule.detail || "Сверь перед расчётом.")};
+    }
+    function oilPreview(e){
+      if(!vin?.car || (e.oilKey && e.litres)) return "";
+      const rates = e.oilKey ? [TO_OIL[e.oilKey].rate] : [...new Set(TO_OILS.map(o => o.rate))];
+      const work = saleMode ? 0 : PRICE.to_work_oil[1];
+      const sums = litres => rates.map(rate => rate.replace("motor_","").toUpperCase() + " · " +
+        rub(perL(RATES[rate], litres) + work)).join(" / ");
+      if(!e.litres){
+        const choices = !activeKit && vinOil(vin.car,vin.vin).choices;
+        if(!choices?.length) return "";
+        return '<div class="to-note">После проверки выбери объём. ' +
+          (saleMode ? "Только масло" : "Масло и работа") + ' без стоимости фильтра' +
+          choices.map(v => '<div class="to-cars"><button class="to-carchip" type="button" data-act="oil-volume" data-volume="' +
+            v + '">' + fmtL(v).replace(".",",") + ' л</button> ' + sums(v) + '</div>').join("") + '</div>';
+      }
+      return '<div class="to-note" data-oil-preview>' + (saleMode ? "Только масло" : "Масло и работа") +
+        " без стоимости фильтра · " + sums(e.litres) + ". Выбери масло по допуску.</div>";
+    }
+
+    // Данные VIN живут в черновике. Совпадение имени мотора не доказывает совпадение комплекта.
+    function vinTakeEngine(){
+      plugDraft = null;
+      const {litres, note} = vinOil(vin.car, vin.vin);
+      vin.oilNote = note;
+      kitEngine = {id:"vin-draft", name:vinEngineName() || vin.car.model || "Машина по VIN",
+        fuel:vinFuel(), oilKey:"", litres,
+        filterName:"", filterPrice:0, extra:"", status:"", updated:todayISO()};
+      selId = vinRecId = kitEngine.id;
+      slots = {air:null, cabin:null, fuel:null};
+      manual = {oil:false, air:false, cabin:false, fuel:false};
       filterPrices = emptyPrices();
       rowEdit = null;
-      carSel = "";                                    // машину определил разбор — выбор от прошлой сметы снимаем
-      applyMemory(rec, true);
     }
-
-    /* Память ставит фирму и номер; цены к ним приходят из pr этой машины сами (priceOf).
-       Старые m.p и filterPrice не используются; номера становятся якорями подбора вариантов. */
-    function applyMemory(rec, seed){
-      const key = curCarKey();
-      const mem = carFilters(rec, key) || {};
-      slots = { air:null, cabin:null, fuel:null };
-      for(const s of SLOTS){
-        const m = mem[s.id];
-        if(m && m.n) slots[s.id] = { name: m.n, code: m.c || "" };
-      }
-      // якорями запомненные номера становятся только на свежем разборе: смена двигателя руками
-      // цены не переспрашивает, и подменять ей номера в панели значило бы показать чужую цену
-      if(!seed || !vin || vin.status !== "ok") return;
-      for(const s of VIN_SLOTS){
-        const f = vin.filters[s.id] = vin.filters[s.id] || { alco:"", ours:[], oem:[] };
-        if(f.pick && f.pick.num) continue;             // у этой машины уже есть свой номер — он старше памяти
-        const m = s.id === "oil" ? oilMem(rec) : mem[s.id];
-        if(m && m.c) f.pick = { num: m.c, brand: m.n || "", src: "mem" };
-      }
-    }
-    // масляный фильтр записи: только фирма и номер
-    function oilMem(e){
-      const f = splitFilter(e && e.filterName);
-      return f.name || f.code ? { n: f.name, c: f.code } : null;
-    }
-    /* Фильтры кузова → в память записи, под ключ конкретной машины. Ключа нет (двигатель выбрали
-       руками, без VIN) — не выдумываем: помнить нечего, слоты остаются разовыми. Кузовов помним
-       не больше CARS_MAX и не длиннее EXTRA_MAX знаков — лишними уходят самые старые. */
-    function withMemory(rec){
-      const key = curCarKey();
-      if(!key) return rec;
-      const x = extraOf(rec);
-      const cars = x.cars = x.cars || {};
-      const f = {};
-      for(const s of SLOTS){
-        const v = slots[s.id];
-        if(v && v.name) f[s.id] = { n: v.name, c: v.code || "" };
-      }
-      // подпись машины пишем один раз и больше не трогаем: она пришла из каталога вместе с
-      // разбором, а выбранная руками машина своей подписи не имеет — её имя и есть ключ
-      const t = (cars[key] && cars[key].t) || (key === vinCarKey() ? vinCarTitle() : "");
-      /* Цены: вписанная в этой смете запоминается с сегодняшней датой, стёртая — забывается,
-         нетронутая остаётся с прежней датой — иначе любая правка литража «освежала» бы её. */
-      const pr = Object.assign({}, cars[key] && cars[key].pr);
-      for(const id of ["oil"].concat(SLOTS.map(s => s.id))){
-        const v = filterPrices[id], k = priceKey(id, filterPart(rec, id));
-        if(v === undefined || !k) continue;
-        if(v > 0) pr[k] = [v, todayISO()]; else delete pr[k];
-      }
-      Object.keys(pr).sort((a, b) => String((pr[b] || [])[1]).localeCompare(String((pr[a] || [])[1])))
-        .slice(PR_MAX).forEach(k => delete pr[k]);
-      if(Object.keys(f).length || Object.keys(pr).length){
-        cars[key] = { ts: todayISO(), f: f };
-        if(Object.keys(pr).length) cars[key].pr = pr;
-        if(t) cars[key].t = t;
-      }
-      else delete cars[key];
-      let list = Object.keys(cars);
-      const oldestFirst = () => list.sort((a, b) => String(cars[a].ts || "").localeCompare(String(cars[b].ts || "")));
-      while(list.length > CARS_MAX){ delete cars[oldestFirst()[0]]; list = Object.keys(cars); }
-      let out = JSON.stringify(x);
-      while(out.length > EXTRA_MAX && list.length > 1){ delete cars[oldestFirst()[0]]; list = Object.keys(cars); out = JSON.stringify(x); }
-      return Object.assign({}, rec, { extra: out.length > EXTRA_MAX ? "" : out });
-    }
-    // запись после правки в смете: сохраняем вместе с памятью по машине и только при изменении
     function setEngine(next){
-      const prev = byId(next.id);
-      saveEngine(withMemory(next), prev);
+      kitEngine = next;
+      markKit(next);
       updateList(); updateCard();
     }
 
-    // В смету подставляются только фирма и номер. Ответы подбора не меняют filterPrices.
-    // Фильтр, выбранный или изменённый вручную (manual), не заменяем поздним ответом.
-    function vinApplySlots(){
-      if(!vin || vin.status !== "ok") return;
-      if(selId !== vinRecId || carSel){ updateCard(); return; } // ответ VIN не меняет выбранную руками машину
-      for(const id of ["air", "cabin"]){
-        const c = vinChosen(id);
-        if(c && !manual[id]) slots[id] = { name: c.brand, code: c.num };
-      }
-      const e = selId && byId(selId);
-      if(!e){ updateList(); updateCard(); return; }
-      /* Масляный фильтр из подбора кладём ТОЛЬКО в ту запись, которую подняла эта машина
-         (vinRecId). Переключился на другой двигатель руками — значит, мотор он считает другим,
-         и фильтр этой машины ему не принадлежит: раньше запись была временной и переписать
-         было нечего, теперь это общая строка каталога. */
-      const oil = vinChosen("oil");                    // масляный мог приехать позже — обновим запись
-      const next = (oil && !manual.oil && e.id === vinRecId)
-        ? Object.assign({}, e, { filterName: packFilter(oil.brand, oil.num), filterPrice: 0 })
-        : e;
-      setEngine(next);
+    function vinPart(id){
+      return id === "oil" ? splitFilter(kitEngine?.filterName) : slots[id];
+    }
+    function vinApplySlots(id, item, initial = false){
+      if(!item || !kitEngine || selId !== vinRecId) return;
+      const prev = vinPart(id);
+      if(prev && prev.name === item.brand && prev.code === item.num) return;
+      manual[id] = !initial;
+      delete filterPrices[id];
+      if(id === "oil") kitEngine = {...kitEngine, filterName:packFilter(item.brand, item.num)};
+      else slots[id] = {name:item.brand, code:item.num};
+      if(!initial) setEngine(kitEngine);
+    }
+
+    const VIN_FIELDS = [
+      ["brand","Марка"], ["model","Модель"], ["body","Индекс кузова"], ["bodyType","Тип кузова"],
+      ["year","Год"], ["engineFull","Код двигателя"], ["fuel","Топливо"], ["cc","Объём, см³"],
+      ["kw","Мощность, кВт"], ["gearbox","КПП"], ["drive","Привод"], ["market","Рынок"], ["options","Опции"]
+    ];
+    function vinEditCar(){
+      const c = vin.car || {};
+      vinBox.innerHTML = `<form class="to-form" id="to-vin-edit">
+        <div class="to-form-title">Данные машины</div>
+        <div class="to-form-grid">${VIN_FIELDS.map(([key, title]) =>
+          `<label class="to-vin-label"><span class="to-cap">${title}</span>
+            <input class="ui-input" name="${key}" maxlength="80" ${key === "brand" || key === "model" ? "required" : ""}
+             ${key === "year" ? 'pattern="[0-9]{4}" inputmode="numeric"' : key === "cc" ? 'pattern="[1-9][0-9]*" inputmode="numeric"' : ""}
+             value="${esc(String(c[key] || (key === "engineFull" ? c.engine : "") || ""))}"></label>`).join("")}</div>
+        <div class="to-veh-top"><button class="ui-btn ui-btn--primary" type="submit">Применить</button>
+        <button class="ui-btn ui-btn--ghost" type="button" data-act="vin-cancel">Отмена</button></div></form>`;
     }
 
     function updateVin(){
       if(!vin){ vinBox.innerHTML = ""; return; }
-      if(vin.status === "short"){ vinBox.innerHTML = `<div class="to-note">VIN — 17 знаков, без пробелов.</div>`; return; }
+      if(vin.status === "short"){ vinBox.innerHTML = `<div class="to-note">В VIN должно быть 17 цифр и латинских букв без I, O и Q.</div>`; return; }
+      if(vin.status === "choose"){
+        vinBox.innerHTML = `<div class="to-veh"><b>Выбери модификацию</b>${vin.variants.map((v,i) => {
+          const c = v.car || v;
+          const values = [["submodel","Версия"], ...VIN_FIELDS].map(([key,title]) => {
+            const value = c[key] || (key === "engineFull" ? c.engine : "");
+            return value ? title + " " + value : "";
+          }).filter(Boolean);
+          return `<button type="button" class="to-alt" data-act="vin-variant" data-i="${i}">${esc(values.join(" · "))}</button>`;
+        }).join("")}</div>`;
+        return;
+      }
       if(vin.status === "load"){ vinBox.innerHTML = `<div class="to-note">${vin.again
         ? "Каталог думает дольше обычного — спрашиваю ещё раз…" : "Ищу машину по VIN…"}</div>`; return; }
       if(vin.status === "key"){
@@ -11520,6 +11386,7 @@
                     placeholder="Ключ подбора" aria-label="Ключ подбора по VIN">
              <button class="ui-btn ui-btn--secondary" type="button" data-act="vinkey-save">Запомнить</button>
            </div>`);
+        if(off) vinBox.innerHTML += `<button type="button" class="ui-btn ui-btn--secondary" data-act="vin-edit">Ввести данные вручную</button>`;
         const k = vinBox.querySelector("#to-vinkey"); if(k) k.focus();
         return;
       }
@@ -11528,7 +11395,9 @@
          подождать или чинить. Отдельно важен slow: разбор к этому моменту почти наверняка
          дописался на сервере, и повтор через минуту отдаст его из листа мгновенно. */
       if(vin.status === "err"){
-        const msg = vin.err === "auth" ? "Каталог временно не пускает — сообщи владельцу. Смета собирается как обычно, фильтры — руками."
+        const msg = vin.err === "auth" ? "Каталог требует авторизацию. Сообщи владельцу или заполни данные вручную."
+          : vin.err === "format" ? "Каталог не вернул читаемую карточку машины. Проверь VIN или заполни данные вручную."
+          : vin.err === "ambiguous" ? "У этой машины несколько модификаций. Уточни двигатель и заполни данные вручную."
           : vin.err === "notfound" ? "Каталог не знает этот VIN — фильтры вводим руками, как раньше."
           : vin.err === "vin" ? "Это не похоже на VIN."
           : vin.err === "budget" ? "На сегодня лимит новых разборов исчерпан. Уже разобранные машины открываются как обычно, новую — руками или завтра."
@@ -11542,7 +11411,8 @@
           : vin.err === "backend" ? "Сервер разбора споткнулся на этой машине — сбой записан в журнал ошибок. Смета собирается как обычно, фильтры — руками."
           : vin.err === "net" ? "Не дозвонился до сервера. Смета собирается как обычно, фильтры — руками."
           : "Каталог не ответил. Смета собирается как обычно, фильтры — руками.";
-        vinBox.innerHTML = `<div class="to-note">${esc(msg)}</div>`;
+        vinBox.innerHTML = `<div class="to-note">${esc(msg)}</div>
+          <button type="button" class="ui-btn ui-btn--secondary" data-act="vin-edit">Ввести данные вручную</button>`;
         /* Человек упёрся в видимый отказ → в журнал ошибок КОД причины (сам VIN не пишем:
            чужая машина). Только то, что чиним МЫ: обрыв, таймаут, лимит, логин каталога.
            «Каталог не знает этот VIN» и «это не похоже на VIN» сюда не идут — первое считает
@@ -11553,7 +11423,7 @@
         return;
       }
       const c = vin.car || {};
-      const eSel = selId && byId(selId);              // запись этой машины в каталоге (заведена сама)
+      const eSel = selId && byId(selId);
       /* Строка «Коробка» стоит между машиной и фильтрами: сначала что за машина, потом её
          коробка со шаблоном, потом расходники ТО. Молчит целиком, когда коробка не определена
          (см. vinBoxInfo) — пустая строка «не знаю» только мешала бы. */
@@ -11582,67 +11452,37 @@
           <b class="to-box-name">${names}</b>${mark}${go}</div>${note}`;
       };
 
-      const spec = [["Кузов", c.body], ["Двигатель", c.engineFull || c.engine],
-        ["Объём", Number(c.cc) > 0 ? (Number(c.cc) / 1000).toFixed(1) + " л" : ""],
-        ["Топливо", vinFuel()], ["КПП", vinGearbox()], ["Привод", vinDrive()], ["Год", c.year]]
+      const spec = [["Индекс кузова", c.body], ["Тип кузова",c.bodyType], ["Двигатель", c.engineFull || c.engine],
+        ["Объём", Number(c.cc) > 0 ? c.cc + " см³ · " + (Number(c.cc) / 1000).toFixed(1) + " л" : ""],
+        ["Топливо", vinFuel() || c.fuel || "уточнить"], ["Мощность", c.kw ? c.kw + " кВт" : ""],
+        ["КПП", vinGearbox()], ["Привод", vinDrive()], ["Год", c.year], ["Рынок",c.market], ["Опции",c.options]]
         .filter(p => p[1]).map(p => `<span class="to-spec"><i>${esc(p[0])}</i><b>${esc(String(p[1]))}</b></span>`).join("");
 
-      const rows = VIN_SLOTS.map(s => {
-        // слот рисуем всегда, даже когда каталог о нём смолчал: именно туда менеджер и впишет
-        // свой номер из дилерского каталога, иначе вписывать было бы некуда
-        const f = (vin.filters || {})[s.id] || {};
-        const a = vinAnchor(f);
-        const p = vin.price[s.id];
-        /* Откуда номер. Менеджеру важно различать «каталог производителя сказал, что этот
-           фильтр стоит на этой машине» и «похожее из кросс-таблицы»: во втором случае перед
-           отправкой клиенту номер стоит проверить. Пометка молчит только когда показывать
-           нечего — там и так написано «уточню». */
-        const anchorTxt = a ? esc(a.brand + " " + a.num) : "";
-        /* Зелёная пометка — ТОЛЬКО за подтверждение по VIN. Путь «по оригиналу» выглядел таким
-           же надёжным, но 06.09.2026 на Infiniti QX80 показал, чего стоит: оригинальные номера
-           мы берём из той же кросс-таблицы ALCO, которая и ошибается, — и каталог честно
-           подтвердил фильтр от Patrol 4.0 VQ40 для машины 5.6 VK56. Ошибка на входе,
-           подтверждение на выходе. Поэтому «по кроссу» теперь жёлтый, наравне с аналогом. */
-        const mark = !a ? ""
-          : a.src === "own"  ? `<span class="to-src" title="Номер вписан вручную из дилерского каталога по VIN: ${anchorTxt}. Он запомнен для этой машины и бьёт любой подбор">свой номер</span>`
-          : a.src === "mem"  ? `<span class="to-src to-src--mem" title="Так эту машину уже собирали: ${anchorTxt} запомнен по кузову и двигателю. Цена — из памяти машины, если её уже вписывали. Не тот номер — впиши свой">как в прошлый раз</span>`
-          : a.src === "vin"  ? `<span class="to-src" title="Каталог производителя подтвердил по VIN: ${anchorTxt}. Варианты ниже подобраны от этого номера">каталог</span>`
-          : a.src === "oem"  ? `<span class="to-src to-src--warn" title="Каталог эту машину по VIN НЕ знает. ${anchorTxt} получен кроссом от оригинального номера из кросс-таблицы — сверьте по машине перед отправкой клиенту">по кроссу</span>`
-          : `<span class="to-src to-src--warn" title="Каталог машину не подтвердил — ${anchorTxt} взят из кросс-таблицы. Проверьте номер перед отправкой клиенту">аналог</span>`;
-        let body;
-        if(!a){
-          // ни каталог, ни кроссы ничего не дали — оригинальный номер и «уточню» (решение владельца)
-          const oem = (f.oem || []).slice(0, 2).map(o =>
-            `<button class="pr-art to-code" type="button" data-act="vin-code" data-code="${esc(o.num)}"
-              title="Копировать номер">${esc(o.brand)} ${esc(o.num)}</button>`).join(" ");
-          body = `<span class="to-note">наших нет — уточню${oem ? ", оригинал: " : ""}</span>${oem}`;
-        } else if(!p || p.status === "load"){
-          body = `<span class="to-note">${esc(a.brand)} ${esc(a.num)} — подбираю варианты…</span>`;
-        } else if(p.status !== "ok"){
-          body = `<span class="to-note">${esc(a.brand)} ${esc(a.num)} — варианты не пришли, фильтр можно вписать в смете</span>`;
-        } else {
-          const list = [p.picked].concat(p.alts || []);
-          const cur = (vin.sel && vin.sel[s.id]) || 0;
-          body = list.map((v, i) =>
-            `<button class="to-alt${i === cur ? " on" : ""}" type="button" data-act="vin-alt"
-              data-slot="${s.id}" data-i="${i}" title="${esc(v.name || "")}">
-              ${i === cur ? ICO.check : ""}${esc(v.brand)} ${esc(v.num)}
-              <span class="q">${Number(v.qty) || 0} шт · ${Number(v.days) || 0} дн</span></button>`).join("");
-        }
-        /* Хвост строки — ручной номер. Открытое поле показываем вместо кнопки: строка и так
-           длинная, а два элемента об одном и том же сбивают. Номер уже вписан — кнопка
-           показывает его, чтобы менеджер видел, что подбор идёт не от каталога. */
-        const own = (f.pick && f.pick.num) ? String(f.pick.num) : "";
-        const tail = vinOwnEdit === s.id
-          ? `<span class="to-own"><input class="ui-input to-own-inp" id="to-own-${s.id}" type="text"
-               value="${esc(own)}" placeholder="номер из дилерского каталога" autocomplete="off"
-               spellcheck="false" aria-label="Свой номер фильтра" data-slot="${s.id}">
+      const rows = vin.bound ? "" : VIN_SLOTS.map(({id,cap}) => {
+        const part = vinPart(id);
+        const options = vin.choices?.[id] || [];
+        const buttons = options.map((v,i) => {
+          const on = part?.name === v.brand && part.code === v.num;
+          return `<button class="to-alt${on ? " on" : ""}" type="button" data-act="vin-alt"
+            data-slot="${id}" data-i="${i}" aria-pressed="${on}">
+            ${on ? ICO.check : ""}${esc(v.brand)} ${esc(v.num)}
+            <span class="q">${v.confirmed ? "по VIN" : "сверить"}</span></button>`;
+        }).join("");
+        const originals = (vin.filters?.[id]?.oem || []).filter(o => o?.num).map(o =>
+          `<button class="pr-art to-code" type="button" data-act="vin-code" data-code="${esc(o.num)}"
+            title="Копировать номер">Оригинал · ${esc(o.brand || "")} ${esc(o.num)}</button>`).join("");
+        const tail = vinOwnEdit === id
+          ? `<span class="to-own"><input class="ui-input" id="to-own-brand-${id}" maxlength="30"
+               value="${esc(part?.name || "")}" placeholder="Бренд" aria-label="Бренд фильтра">
+             <input class="ui-input to-own-inp" id="to-own-${id}" type="text" maxlength="26"
+               value="${esc(part?.code || "")}" placeholder="Номер" autocomplete="off"
+               spellcheck="false" aria-label="Свой номер фильтра" data-slot="${id}">
              <button class="ui-btn ui-btn--primary ui-btn--sm" type="button"
-               data-act="vin-own-save" data-slot="${s.id}">${ICO.check} Запомнить</button></span>`
+               data-act="vin-own-save" data-slot="${id}">${ICO.check} Применить</button></span>`
           : `<button class="ui-btn ui-btn--ghost ui-btn--sm to-own-btn" type="button" data-act="vin-own"
-               data-slot="${s.id}" title="Вписать номер из дилерского каталога по VIN — портал запомнит его для этой машины навсегда"
-               >${ICO.edit} ${own ? esc(own) : "свой номер"}</button>`;
-        return `<div class="to-pick-row"><span class="to-pick-cap">${esc(s.cap)}</span>${mark}${body}${tail}</div>`;
+               data-slot="${id}">${ICO.edit} свой номер</button>`;
+        return `<div class="to-pick-row"><span class="to-pick-cap">${cap}</span>
+          ${buttons || originals || '<span class="to-note">Уточнить</span>'}${tail}</div>`;
       }).join("");
 
       vinBox.innerHTML =
@@ -11654,22 +11494,18 @@
               aria-label="Убрать">${ICO.close}</button>
           </div>
           <div class="to-veh-spec">${spec}</div>
+          <div class="to-veh-top"><button class="ui-btn ui-btn--secondary" type="button" data-act="vin-edit">${ICO.edit} Дополнить данные</button>
+            <span class="to-note">${vin.bound ? "Проверенный комплект" : vin.edited ? "Введено вручную · сверь состав" : "Каталог RAVENOL"}</span></div>
+          ${vin.bound ? "" : '<button type="button" class="ui-btn ui-btn--ghost" data-act="vin-refresh">Обновить из каталога</button>'}
+          <div class="to-note" role="status" data-vin-update></div>
           ${vinBoxRow()}
-          <div class="to-pick">${rows}</div>
-          <div class="to-note">Смета собрана ниже, машина уже в каталоге — заводить её руками не надо.
-            ${Number(eSel && eSel.litres) > 0
-              ? "Литраж масла помню с прошлого раза — проверь его и правь, если у этой машины он другой."
-              : "Остался паспортный литраж масла: впиши один раз, и он запомнится."}
-            Номера и цены фильтров запомнятся за этой машиной.</div>
+          ${vin.bound ? "" : `<div class="to-note">Нажми на подходящий фильтр после проверки.
+            <a href="https://web.tecalliance.net/mahle-catalog/ru/home?sessionArticleCountry=RU&amp;sessionTargetCountry=RU" target="_blank" rel="noopener noreferrer">Каталог MAHLE</a></div>
+            <div class="to-pick">${rows}</div>
+            <div class="to-note">${esc(vin.oilNote || "Сверь объём масла при замене с фильтром.")}</div>`}
         </div>`;
     }
 
-    function updateWarn(){
-      warnEl.hidden = !warnOld;
-      if(warnOld) warnEl.innerHTML =
-        `<div class="to-empty">${ICO.warn} Хранилище таблицы ещё не обновлено под «Двигатели» —
-         записи пока живут только на этом устройстве. Попроси обновить скрипт таблицы (kind:"engine").</div>`;
-    }
     /* Марка записи — первое слово имени («BMW B47 2.0d» → BMW). Имена заводит владелец руками,
        поэтому регистр приводим сами, а в чипе марку не повторяем: она уже стоит колонкой слева. */
     const engBrand = name => (String(name || "").trim().split(/[\s·]+/)[0] || "—").toUpperCase();
@@ -11685,7 +11521,7 @@
     function engineMatch(q){
       const words = String(q || "").split(/\s+/).map(nameKey).filter(Boolean);
       return e => {
-        const key = nameKey(e.name + " " + (e.fuel || ""));
+        const key = nameKey([e.name,e.motor,e.fuel].join(" "));
         return words.length && words.every(w => key.includes(w));
       };
     }
@@ -11719,8 +11555,7 @@
       if(!open){ listEl.innerHTML = ""; return; }
       if(!all.length){
         listEl.innerHTML =
-          `<div class="to-empty">Пока нет двигателей. Клиент спросил → нажми «+ Двигатель»,
-           забей масло, литраж и масляный фильтр — запись останется в каталоге навсегда.</div>`;
+          `<div class="to-empty">Пока нет комплектов. Введи VIN или нажми «+ Двигатель». Заполни смету и нажми «Сохранить комплект».</div>`;
         return;
       }
       if(q){                                          // ищут конкретный мотор — группировка только мешает
@@ -11808,6 +11643,237 @@
       if(!(missing || s.stale || (u && u.stale) || (pl && pl.stale))) return "";
       return `<span class="tpl-badge b-check">${ICO.warn} ${missing ? "Уточнить цены" : "Проверить цены"}</span>`;
     }
+    // Комплекты ТО. Серверный список не содержит VIN, привязка запрашивается отдельно.
+    const kitPanel = root.querySelector("#to-kits");
+    const kitFields = ["brand","model","body","bodyType","engine","engineFull","cc","fuel","kw","drive","year","market","options","gearbox","submodel"];
+    const kitSlots = ["oil", ...SLOTS.map(s => s.id)];
+    const readKitCache = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
+    function cacheKit(key, value){
+      try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; }
+    }
+    function validKit(k){
+      const d = k && k.data;
+      return d && typeof d.title === "string" && d.car && d.engine && typeof d.engine.name === "string"
+        && typeof d.engine.id === "string" && d.slots && d.prices && typeof k.id === "string";
+    }
+    let kitList = [readKitCache("md_to_kits")].flat().filter(validKit);
+    let activeKit = null, kitTitle = "", kitNotice = "", kitDirty = false;
+    let kitEpoch = 0, kitRetry = null, pricesOnly = false, priceWrite = null;
+    let kitDraft = readKitCache("md_to_kit_draft"), kitSaving = false;
+    const kitCar = c => Object.fromEntries(kitFields.map(k => [k,String(c?.[k] || "").trim().slice(0,100)]));
+    function sameKitCar(a,b){
+      const signature = c => [c.brand,c.model,c.body,c.engineFull || c.engine,c.cc,c.fuel,c.year,c.kw,c.drive,c.market]
+        .map(v => String(v || "").trim().toUpperCase().replace(/\s+/g," "));
+      const x = signature(a), y = signature(b);
+      return x.every((v,i) => v && !/^(?:-|N\/A|UNKNOWN|НЕИЗВЕСТНО|0)$/.test(v) && v === y[i])
+        && (!a.engine || !b.engine || String(a.engine).toUpperCase() === String(b.engine).toUpperCase())
+        && ["options","gearbox","bodyType","submodel"].every(k => a[k] === b[k]);
+    }
+    function detachKit(){
+      pricesOnly = false;
+      kitEpoch++; kitRetry = null;
+      activeKit = null; kitTitle = ""; kitNotice = ""; kitDirty = false;
+    }
+    function resetKitForVin(){
+      detachKit(); kitEngine = null; selId = vinRecId = null;
+      filterPrices = {}; slots = {}; slotOpen = {}; rowEdit = null; manual = {};
+      updateForm(undefined); updateCard(); renderKits();
+    }
+    function kitPrice(e,id){
+      const item = activeKit?.data.prices[id], part = filterPart(e,id);
+      return item && part && item.name === part.name && item.code === part.code && Number(item.p)>0
+        ? {p:Number(item.p),d:item.d} : null;
+    }
+    function kitDefaultTitle(e){
+      const c = vin?.status === "ok" ? vin.car : null;
+      return (kitTitle || (c ? [c.brand,c.model,c.body,c.engineFull || c.engine,c.year].filter(Boolean).join(" · ")
+        : e.name) || e.name).slice(0,110);
+    }
+    function currentKit(e){
+      const prices = {};
+      for(const id of kitSlots){
+        const part = filterPart(e,id), pr = priceOf(e,id);
+        if(part && pr.p>0) prices[id] = {name:part.name,code:part.code,p:pr.p,d:pr.mem || todayISO()};
+      }
+      const {id,name,fuel,oilKey,litres,filterName} = e;
+      const engine = {id,name,fuel,oilKey,litres,filterName,extra:JSON.stringify({plug:extraOf(e).plug})};
+      const car = kitCar(vin?.status === "ok" ? vin.car : activeKit?.data.car);
+      return {title:kitDefaultTitle(e),engine,car,slots:{...slots},prices,checked:todayISO()};
+    }
+    function markKit(e, priceEdit = false){
+      pricesOnly = priceEdit && (!kitDirty || pricesOnly) && !!activeKit && activeKit.id !== "draft";
+      kitDirty = true;
+      kitPanel.querySelector("[data-kit-draft]")?.remove();
+      kitDraft = {id:"draft",data:currentKit(e),original:activeKit?.id === "draft" ? activeKit.original :
+        activeKit && {id:activeKit.id,rev:activeKit.rev,count:activeKit.count,boundHere:activeKit.boundHere}};
+      try {
+        if(vin?.status === "ok") sessionStorage.setItem("md_kit_session",JSON.stringify({vin:vin.vin,title:kitDraft.data.title,stamp:kitDraft.stamp=kitId()}));
+        else sessionStorage.removeItem("md_kit_session");
+      } catch { /* Без доступа к сессии черновик остаётся без VIN. */ }
+      kitNotice = cacheKit("md_to_kit_draft",kitDraft) ? "Черновик на этом устройстве" : "Черновик только на экране";
+      const label = bodyEl.querySelector("[data-kit-note]");
+      if(label) label.textContent = kitNotice;
+    }
+    function renderKits(){
+      const groups = new Map();
+      for(const k of kitList){
+        const c = k.data.car;
+        const group = [c.brand,c.body || c.model].filter(Boolean).join(" · ") || "Свои комплекты";
+        if(!groups.has(group)) groups.set(group,[]);
+        groups.get(group).push(k);
+      }
+      const btn = k => '<button type="button" class="to-carchip'+(activeKit?.id===k.id?' active':'')+
+        '" data-kit-id="'+esc(k.id)+'">'+esc(k.data.title)+'</button>';
+      kitPanel.innerHTML = (validKit(kitDraft) && !kitDirty ? '<button type="button" class="ui-btn ui-btn--secondary" data-kit-draft>Продолжить · '+esc(kitDraft.data.title)+'</button>' : "") +
+        (kitList.length ? '<details'+(kitPanel.querySelector("details")?.open || !selId ? " open" : "")+'><summary>Сохранённые комплекты · '+kitList.length+'</summary>'+
+        [...groups].map(([label,rows])=>'<div class="to-cars"><span class="to-cap">'+esc(label)+'</span>'+rows.map(btn).join("")+'</div>').join("")+'</details>' : "");
+    }
+    function openKit(k,car,raw){
+      detachKit();
+      const d = k.data;
+      activeKit = k; kitTitle = d.title; kitDirty = k.id === "draft";
+      kitNotice = kitDirty ? "Восстановлен черновик. Проверь комплект перед сохранением" : "Проверенный комплект · "+d.checked;
+      kitEngine = {...d.engine,id:k.id === "draft" ? d.engine.id : k.id}; selId = kitEngine.id;
+      slots = {...d.slots}; filterPrices = {}; rowEdit = plugDraft = null; slotOpen = {};
+      manual = Object.fromEntries(kitSlots.map(id=>[id,true]));
+      vinRecId = raw ? selId : null;
+      vin = raw ? {status:"ok",vin:raw,bound:true,car:{...car},filters:{},sel:{},price:{}} : null;
+      vinInp.value = raw || ""; if(raw) catOpen = false;
+      updateForm(undefined); updateVin(); updateAll(); renderKits();
+    }
+    kitPanel.addEventListener("click",ev=>{
+      const b = ev.target.closest("button"); if(!b) return;
+      const k = b.hasAttribute("data-kit-draft") ? kitDraft : kitList.find(x=>x.id===b.dataset.kitId);
+      if(!validKit(k)) return;
+      if(k.id !== "draft"){ openKit(k); return; }
+      let raw = "";
+      try {
+        const session = JSON.parse(sessionStorage.getItem("md_kit_session"));
+        if(session?.stamp && session.stamp===k.stamp && vinKey()) raw = session.vin;
+      } catch {}
+      openKit(k,k.data.car,raw);
+      if(k.original) activeKit = {...k.original,boundHere:!!raw && k.original.boundHere,data:k.data};
+      if(vin){ vin.bound = false; vin.edited = true; vin.choices = {}; updateVin(); }
+      updateCard();
+    });
+    function applyExactKit(car,raw){
+      const found = kitList.filter(k=>sameKitCar(kitCar(car),k.data.car));
+      if(found.length !== 1) return false;
+      openKit(found[0],car,raw); return true;
+    }
+    async function readKits(raw,key){
+      const q = "type=toKits&token="+encodeURIComponent(SHEET_TOKEN)+(raw ? "&q="+encodeURIComponent(raw)+"&key="+encodeURIComponent(key) : "");
+      const d = await jsonp(q,raw ? 6000 : JSONP_MS);
+      if(!Array.isArray(d.kits)) throw new Error("kits");
+      kitList = d.kits.filter(validKit);
+      cacheKit("md_to_kits",kitList); renderKits(); updateList(); window.refreshFlow?.();
+      return d.bound;
+    }
+    async function loadBoundKit(raw,key,mine){
+      let bound;
+      try { bound = await readKits(raw,key); } catch { return false; }
+      if(vin!==mine) return true;
+      const k = kitList.find(x=>x.id===bound);
+      if(!k) return false;
+      openKit({...k,boundHere:true},k.data.car,raw); return true;
+    }
+    const kitId = () => "k_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2);
+    // Записываем только подтверждённые цены. Состав и дату проверки берём из исходной ревизии.
+    async function saveKitPrices(){
+      const draft = kitDraft;
+      if(!pricesOnly || !draft || kitSaving) return;
+      if(priceWrite){
+        await priceWrite;
+        if(kitDraft === draft) return saveKitPrices();
+        return;
+      }
+      const base = activeKit, epoch = kitEpoch, op = kitId();
+      const data = {...base.data, prices:draft.data.prices};
+      const note = text => {
+        kitNotice = text;
+        const label = bodyEl.querySelector("[data-kit-note]");
+        if(label) label.textContent = text;
+      };
+      note("Сохраняю цены…");
+      priceWrite = (async()=>{
+        try {
+          await postChannel(SHEET_API,{token:SHEET_TOKEN,type:"toKit",id:base.id,rev:base.rev,op,data},"цены ТО","toKit");
+          await readKits();
+          if(epoch !== kitEpoch) return;
+          const saved = kitList.find(k=>k.id===base.id);
+          if(saved?.op!==op){
+            pricesOnly = false;
+            note("Цены не подтверждены. Сверь черновик с сохранённым комплектом");
+            return;
+          }
+          activeKit = {...saved,boundHere:base.boundHere};
+          if(kitDraft !== draft){
+            if(kitDraft?.original?.id===base.id){
+              kitDraft.original.rev = saved.rev;
+              cacheKit("md_to_kit_draft",kitDraft);
+            }
+            return;
+          }
+          filterPrices = {};
+          kitDirty = pricesOnly = false;
+          kitDraft = null; cacheKit("md_to_kit_draft",null);
+          note("Цены сохранены");
+        } catch {
+          if(epoch===kitEpoch && kitDraft===draft) note("Сервер не подтвердил цены. Повтори сохранение");
+        } finally { priceWrite = null; }
+      })();
+      await priceWrite;
+    }
+    async function storeKit(all){
+      const start = kitEpoch;
+      if(priceWrite) await priceWrite;
+      if(start !== kitEpoch) return;
+      const e = selId && byId(selId);
+      if(!e || kitSaving) return;
+      const data = currentKit(e);
+      if(!data.title.trim() || !TO_OIL[data.engine.oilKey] || !(data.engine.litres>0) || !data.engine.filterName){
+        kitNotice = "Укажи название, масло, объём и масляный фильтр"; updateCard(); return;
+      }
+      const raw = vin?.status === "ok" ? vin.vin : "";
+      const prev = activeKit?.id !== "draft" ? activeKit : null;
+      const base = prev && (all || (!prev.count && !raw) || (prev.count === 1 && prev.boundHere)) ? prev : null;
+      const epoch = kitEpoch;
+      const signature = JSON.stringify([base?.id,base?.rev,raw,data]);
+      if(kitRetry?.signature !== signature) kitRetry = {signature,op:kitId(),id:base?.id || kitId()};
+      const {op,id} = kitRetry, rev = base?.rev || 0;
+      const request = {token:SHEET_TOKEN,type:"toKit",id,rev,op,data};
+      if(raw){ request.q = raw; request.key = vinKey(); }
+      markKit(e);
+      const draft = kitDraft;
+      kitSaving = true; kitNotice = "Сохраняю комплект…"; updateCard();
+      try {
+        await postChannel(SHEET_API,request,"комплект ТО","toKit");
+        await readKits(raw,request.key);
+        const saved = kitList.find(k=>k.id===id);
+        if(epoch !== kitEpoch || kitDraft !== draft || selId !== e.id) return;
+        if(saved?.op===op){
+          kitDraft = null; cacheKit("md_to_kit_draft",null);
+          openKit({...saved,boundHere:!!raw},data.car,raw);
+          kitNotice = "Комплект сохранён";
+        } else kitNotice = saved && saved.rev>rev ? "Комплект изменили. Сверь сохранённую версию с черновиком" : "Запись не подтверждена. Черновик сохранён на устройстве";
+      } catch {
+        if(epoch===kitEpoch && kitDraft===draft && selId===e.id) kitNotice = "Нет подтверждения сервера. Черновик на устройстве";
+      } finally { kitSaving = false; renderKits(); updateCard(); }
+    }
+    function kitControls(e){
+      return '<div class="to-kit-tools"><input id="to-kit-name" data-focus="kit" class="ui-input" maxlength="110" aria-label="Название комплекта" value="'+esc(kitDefaultTitle(e))+'">'+
+        '<button type="button" class="ui-btn ui-btn--secondary" id="to-kit-save" '+(kitSaving?"disabled":"")+'>'+
+        (activeKit?.count && !activeKit.boundHere || activeKit?.count>1 ? "Сохранить вариант" : "Сохранить комплект")+'</button>'+
+        (activeKit?.count && (!activeKit.boundHere || activeKit.count>1) ? '<button type="button" class="ui-btn ui-btn--ghost" id="to-kit-all">Обновить для всех VIN ('+Number(activeKit.count)+')</button>' : "")+
+        '<span class="to-note" role="status" data-kit-note>'+esc(kitNotice)+'</span></div>';
+    }
+    bodyEl.addEventListener("input",ev=>{
+      if(ev.target.id==="to-kit-name"){ kitTitle = ev.target.value; markKit(byId(selId)); }
+    });
+    bodyEl.addEventListener("click",ev=>{
+      if(ev.target.id==="to-kit-save") storeKit(false);
+      if(ev.target.id==="to-kit-all" && confirm("Обновить общий комплект для всех связанных автомобилей?")) storeKit(true);
+    });
     function updateCard(){
       const e = selId && byId(selId);
       if(!e){ bodyEl.innerHTML = ""; return; }
@@ -11816,14 +11882,13 @@
       const status = toActionStatus(s, u, pl);
       const rowsHtml = s.rows.map(r => {
         /* Строка фильтра правится целиком — фирма, номер и цена — прямо здесь (карандаш).
-           Правка уходит в запись каталога: масляный в саму запись, фильтры кузова — в память
-           по этой машине. Клик по цене остаётся быстрым путём для одного числа. */
+           Состав меняется в черновике комплекта. Клик по цене остаётся быстрым путём для одного числа. */
         if(r.edit && rowEdit === r.edit){
           const part = r.part || { name:"", code:"", cap:"Фильтр" };
           const f = "ed:" + r.edit;
           return `<div class="to-slot-form to-row-edit" data-edit="${esc(r.edit)}">
             <input class="ui-input" type="text" maxlength="60" data-row-name data-focus="${f}:name"
-              value="${esc(part.name)}" placeholder="${esc(part.cap)}: фирма (MANN…)" aria-label="Фирма фильтра">
+              value="${esc(part.name)}" placeholder="${esc(part.cap)}: фирма (MAHLE…)" aria-label="Фирма фильтра">
             <input class="ui-input" type="text" maxlength="26" data-row-code data-focus="${f}:code"
               value="${esc(part.code)}" placeholder="Номер — не уйдёт клиенту" aria-label="Номер фильтра">
             <input class="ui-input" type="number" inputmode="numeric" min="0" max="200000" step="1" data-row-price
@@ -11866,7 +11931,7 @@
             data-act="slot-open" data-slot="${sl.id}">+ ${sl.label.replace(" фильтр","")}</button>`;
         return `<div class="to-slot-form" data-slot="${sl.id}">
           <input class="ui-input" type="text" maxlength="60" data-slot-name data-focus="new:${sl.id}:name"
-            placeholder="${sl.label}: фирма (MANN…)" aria-label="Фирма фильтра">
+            placeholder="${sl.label}: фирма (MAHLE…)" aria-label="Фирма фильтра">
           <input class="ui-input" type="text" maxlength="26" data-slot-code data-focus="new:${sl.id}:code"
             placeholder="Номер — не уйдёт клиенту" aria-label="Номер фильтра">
           <input class="ui-input" type="number" inputmode="numeric" min="1" max="200000" step="1" data-slot-price
@@ -11876,23 +11941,6 @@
             aria-label="Закрыть">${ICO.close}</button>
         </div>`;
       }).join("");
-      /* Машины этого двигателя. Один мотор стоит в разных кузовах (B57 — и X5, и X7), а
-         воздушный с салонным у них разные: портал помнит их по каждой машине отдельно.
-         Раньше эта память открывалась ТОЛЬКО разбором по VIN — выбрал двигатель руками, и
-         фильтры приходилось искать заново, хотя они уже лежали в записи (владелец, 09.09.2026).
-         Сами фильтры не подставляются, пока машину не выбрали: у соседнего кузова они другие,
-         и «само подставилось» здесь означало бы «клиенту уехал чужой фильтр». */
-      const cars = carsOf(e);
-      const curKey = curCarKey();
-      const carsHtml = cars.length ? `<div class="to-cars"><span class="to-cap">Машина</span>` + cars.map(c => {
-        const on = c.key === curKey;
-        return `<span class="to-car-choice"><button class="to-carchip${on ? " active" : ""}" type="button" data-act="car-pick"
-          data-key="${esc(c.key)}" title="${on ? "Убрать фильтры этой машины из сметы" : "Подставить фильтры и цены этой машины"}">${esc(c.label)}${
-          c.ts ? `<span class="f">${esc(c.ts.slice(8) + "." + c.ts.slice(5, 7))}</span>` : ""}</button>` +
-          (on && c.ts ? ` <button class="ui-btn ui-btn--ghost ui-btn--sm ui-btn--icon to-carx" type="button"
-            data-act="car-del" data-key="${esc(c.key)}"
-            title="Забыть фильтры и цены этой машины" aria-label="Забыть машину">${ICO.close}</button>` : "") + `</span>`;
-      }).join("") + `${curKey ? "" : `<span class="to-note">выбери машину — фильтры и цены подставятся</span>`}</div>` : "";
       drawCard(
         `<div class="to-card">
           <div class="to-card-heading">
@@ -11907,24 +11955,28 @@
             ${status ? `<span class="tpl-badge b-check" data-to-price-status>${ICO.warn} Проверить цены</span>` : ""}
             <button class="ui-btn ui-btn--ghost ui-btn--sm" type="button" data-act="edit">Изменить</button>
           </div>
-          ${carsHtml}
-          <p class="to-note">Цены фильтров запоминаются за машиной и номером фильтра. Цена старше ${FRESH_DAYS} дней — «Проверить цены»: проверь и нажми Enter в поле.${
-            curKey ? "" : " Машина не выбрана — цены этой сметы не запомнятся."}</p>
+          <p class="to-note">${activeKit && activeKit.id !== "draft" && (!kitDirty || pricesOnly)
+              ? "Цены сохраняются для всего комплекта при выходе из поля или по Enter."
+              : "Сохрани комплект, чтобы запомнить состав и цены."}
+            Цена старше ${FRESH_DAYS} дней — «Проверить цены». Проверь и нажми Enter в поле.</p>
           <div class="to-litres">Масло:
             <span class="ui-select-wrap"><select class="ui-select" data-act="oil-set" data-focus="oil" aria-label="Моторное масло">${
+              e.oilKey ? "" : '<option value="" selected disabled>Выбери масло</option>'}${
               TO_OILS.map(o => `<option value="${esc(o.key)}"${o.key === e.oilKey ? " selected" : ""}>${
                 esc(o.name.replace("Моторное масло ", ""))} · ${rub(RATES[o.rate])}/л</option>`).join("")
             }</select></span>
           </div>
           <div class="to-litres">Объём масла:
-            <input type="number" step="0.1" min="0.5" max="30" placeholder="5.2" data-focus="litres"
+            <input type="number" step="0.01" min="0.5" max="30" placeholder="5.2" data-focus="litres"
               value="${s.litres > 0 ? fmtL(s.litres) : ""}" data-act="litres" aria-label="Объём масла, л"> л
-            <span class="to-note">запомнится для этого двигателя</span>
+            <span class="to-note">при замене с фильтром</span>
           </div>
+          ${oilPreview(e)}
           <div class="to-rows">${rowsHtml}</div>
           <div class="to-slots">${slotsHtml}</div>
           <div class="to-total">Итого <span class="p${s.unknown ? " ask" : ""}">${s.unknown ? "уточню" : rub(s.sum)}</span></div>
           ${plugsHtml(e, pl)}
+          ${kitControls(e)}
           <div class="to-actions">
             <span class="to-bar-sum">Итого <b class="${s.unknown ? "ask" : ""}">${s.unknown ? "уточню" : rub(s.sum)}</b></span>
             <span data-to-action-status${status ? "" : " hidden"}>${status}</span>
@@ -11959,14 +12011,14 @@
             <label class="ui-field"><span class="to-note">Масло (наше, цена за литр — из прайса)</span>
               <span class="ui-select-wrap"><select class="ui-select" name="oilKey">${oilOpts}</select></span></label>
             <label class="ui-field"><span class="to-note">Паспортный литраж, л</span>
-              <input class="ui-input" name="litres" type="number" step="0.1" min="0.5" max="30" required
+              <input class="ui-input" name="litres" type="number" step="0.01" min="0.5" max="30" required
                 inputmode="decimal" placeholder="5.2" value="${e ? esc(String(e.litres)) : ""}"></label>
             <label class="ui-field"><span class="to-note">Масляный фильтр — фирма (уйдёт клиенту)</span>
               <input class="ui-input" name="filterName" type="text" maxlength="30"
-                placeholder="MANN" value="${e ? esc(splitFilter(e.filterName).name) : ""}"></label>
+                placeholder="MAHLE" value="${e ? esc(splitFilter(e.filterName).name) : ""}"></label>
             <label class="ui-field"><span class="to-note">Номер фильтра — только для поиска, клиенту не уходит</span>
               <input class="ui-input" name="filterCode" type="text" maxlength="26"
-                placeholder="HU 719/7 x" value="${e ? esc(splitFilter(e.filterName).code) : ""}"></label>
+                placeholder="OX …" value="${e ? esc(splitFilter(e.filterName).code) : ""}"></label>
             <label class="ui-field"><span class="to-note">Цена масляного фильтра, ₽ (пусто = уточню)</span>
               <input class="ui-input" name="filterPrice" type="number" inputmode="numeric" min="1" max="200000" step="1"
                 placeholder="Цена для этой сметы" value="${e && e.id === selId && priceOf(e, "oil").p != null ? priceOf(e, "oil").p : ""}"></label>
@@ -11974,17 +12026,15 @@
           <div class="to-actions">
             <button class="ui-btn ui-btn--primary" type="submit">${ICO.check} Сохранить</button>
             <button class="ui-btn ui-btn--secondary" type="button" data-act="form-cancel">Отмена</button>
-            ${e ? `<button class="ui-btn ui-btn--ghost" type="button" data-act="form-del">${ICO.trash} Удалить</button>` : ""}
           </div>
-          <div class="to-note">Запись сохранится для всех устройств. Цены масла и работ считаются из прайса;
-            цену фильтра запоминает выбранная машина (VIN или чип «Машина»), а не запись двигателя.</div>
+          <div class="to-note">Изменения попадут в черновик. Для доступа с других устройств сохрани комплект.</div>
         </form>`;
       const f = formWrap.querySelector("input[name=engName]");
       if(f && !e) f.focus();
     }
     function updateAll(){
       if(deferHiddenRender("to", updateAll)) return;
-      updateWarn(); updateList(); updateCard();
+      updateList(); updateCard();
     }
 
     /* ---- события ---- */
@@ -11997,20 +12047,102 @@
     catBtn.addEventListener("click", () => { catOpen = !catOpen; updateList(); });
     root.querySelector("#to-vin-go").addEventListener("click", vinGo);
     vinInp.addEventListener("keydown", ev => { if(ev.key === "Enter"){ ev.preventDefault(); vinGo(); } });
+    vinInp.addEventListener("input", () => {
+      const raw = normalizedVin();
+      if(raw.length >= 17) vinGo();
+      else if(vin) vinReset();
+    });
+    vinBox.addEventListener("submit", ev => {
+      ev.preventDefault();
+      if(ev.target.id !== "to-vin-edit") return;
+      const car = {...vin.car};
+      for(const [key] of VIN_FIELDS) car[key] = ev.target.elements.namedItem(key).value.trim();
+      if(!car.brand || !car.model) return;
+      if(vin.status !== "ok"){
+        vin = {status:"ok", vin:vin.vin, car, filters:{}, edited:true};
+        vinTakeEngine();
+        catOpen = false;
+      } else {
+        const oldValue = key => String(vin.car[key] || (key === "engineFull" ? vin.car.engine : "") || "");
+        const edits = VIN_FIELDS.map(([key]) => key).filter(key => car[key] !== oldValue(key));
+        if(!edits.length){ updateVin(); return; }
+        if(edits.includes("engineFull")) car.engine = car.engineFull;
+        const norm = v => v.trim().replace(/\s+/g," ").toUpperCase();
+        const conflict = edits.some(key => {
+          const old = norm(oldValue(key));
+          return old && !/^(?:-|N\/A|UNKNOWN|НЕИЗВЕСТНО|0)$/.test(old) && old !== norm(car[key]);
+        });
+        if(conflict){
+          // Смена машины или двигателя делает весь прежний подбор недостоверным.
+          resetKitForVin();
+          delete car.litres;
+          delete car.submodel;
+          vin = {status:"ok", vin:vin.vin, car, filters:{}, edited:true};
+          vinTakeEngine();
+        } else {
+          // Отделяем черновик от общего комплекта, сохраняя исходные даты сверки цен.
+          const prices = activeKit?.data.prices;
+          detachKit();
+          if(prices) activeKit = {id:"draft", data:{prices}};
+          vin.bound = false;
+          vin.edited = true;
+          vin.car = car;
+          kitEngine = {...kitEngine, name:vinEngineName() || car.model, fuel:vinFuel()};
+          if(!kitEngine.litres && !activeKit){
+            const result = vinOil(car, vin.vin);
+            kitEngine.litres = result.litres;
+            vin.oilNote = result.note;
+          }
+        }
+      }
+      if(!kitEngine.oilKey && !kitEngine.filterName && !Object.values(slots).some(Boolean) && applyExactKit(car,vin.vin)) return;
+      setEngine(kitEngine);
+      updateVin();
+    });
+    async function refreshCar(button){
+      const mine = vin, draft = kitDraft;
+      button.disabled = true;
+      const note = vinBox.querySelector("[data-vin-update]");
+      note.textContent = "Проверяю данные…";
+      try {
+        const next = await vinAsk(mine.vin,vinKey(),mine,true);
+        if(mine!==vin || draft!==kitDraft || !button.isConnected) return;
+        if(!next.car || next.error){
+          note.textContent = next.error === "auth" ? "Лимит каталога или нужен вход. Смета сохранена." : "Обновить не удалось. Смета сохранена.";
+          return;
+        }
+        if(!confirm("Заменить текущий расчёт новым подбором из каталога?")){ note.textContent = ""; return; }
+        resetKitForVin(); vinResult(mine.vin,next);
+      } catch { note.textContent = "Нет ответа. Текущий расчёт сохранён."; }
+      finally { button.disabled = false; }
+    }
     vinBox.addEventListener("click", ev => {
       const b = ev.target.closest("[data-act]"); if(!b) return;
       const act = b.dataset.act;
-      if(act === "vin-alt"){                      // переключение бренда: решение всегда за менеджером
-        if(!vin.sel) vin.sel = {};
-        const sl = b.dataset.slot;
-        const choice = Number(b.dataset.i) || 0;
-        if((vin.sel[sl] || 0) === choice) return;  // повторный тап по тому же фильтру цену не стирает
-        vin.sel[sl] = choice;
-        manual[sl] = false;
-        delete filterPrices[sl];                  // другой фильтр — его цена из памяти машины или пусто
-        vinApplySlots(); updateVin();
+      if(act === "vin-alt"){
+        const id = b.dataset.slot;
+        vinApplySlots(id, vin.choices[id][Number(b.dataset.i)]);
+        updateVin();
       }
-      else if(act === "vin-clear"){ vin = null; vinRecId = null; vinInp.value = ""; updateVin(); }
+      else if(act === "vin-clear"){ vinInp.value = ""; vinReset(); }
+      else if(act === "vin-refresh"){ refreshCar(b); }
+      else if(act === "vin-edit"){ vinEditCar(); }
+      else if(act === "vin-cancel"){ updateVin(); }
+      else if(act === "vin-variant"){
+        const v = vin.variants[Number(b.dataset.i)];
+        if(Number.isInteger(v.variant)){
+          const mine = vin;
+          vinBox.querySelectorAll("button").forEach(el=>el.disabled=true);
+          jsonp("type=vin&token="+encodeURIComponent(SHEET_TOKEN)+"&key="+encodeURIComponent(vinKey())+
+            "&q="+encodeURIComponent(mine.vin)+"&variant="+v.variant,JSONP_VIN_MS)
+            .catch(()=>null).then(d=>{
+              if(vin!==mine) return;
+              vinResult(mine.vin,d?.car && !d.error ? d : v);
+            });
+          return;
+        }
+        vinResult(vin.vin, v.car ? v : {car:v});
+      }
       else if(act === "vin-code"){ copyTo(b.dataset.code, b, "Номер скопирован"); }
       /* Коробка этой машины → «Шаблоны» с её запросом. Тем же приёмом, что поиск цены на
          Главной: запрос уходит в общий поиск Шаблонов (tplSearchFrom) — вся логика подбора
@@ -12047,35 +12179,31 @@
       vinKeySet(v);
       vinGo();                                    // VIN всё ещё в поле — повторяем разбор сразу
     }
-    // engId может содержать часть имени. В историю пишем только числовые ключи.
+    // В истории ТО хранится числовой ключ комплекта без VIN.
     function flowKey(value){
       let hash = 2166136261;
       for(const ch of String(value)) hash = Math.imul(hash ^ ch.codePointAt(0), 16777619);
       return hash >>> 0;
     }
     function toFlowData(e){
-      const car = curCarKey();
-      return { engine:flowKey(e.id), car:car && Object.hasOwn(extraOf(e).cars || {}, car) ? flowKey(car) : null, sale:saleMode };
+      return activeKit && activeKit.id !== 'draft' ? { kit:flowKey(e.id), sale:saleMode } : null;
     }
-    function openTo(id, car, sale, raw = ""){
+    function openTo(id, sale, raw = ""){
       // Старый ответ VIN не должен заполнить фильтры другого расчёта.
       vin = vinRecId = plugDraft = null;
       vinOwnEdit = brandFilter = query = searchEl.value = "";
       vinInp.value = raw; updateVin(); updateForm();
       catOpen = !id; saleMode = sale;
-      selectEngine(id, car);
-      if(raw) vinInp.focus();
+      selectEngine(id);
+      if(raw){ vinInp.value = raw; vinInp.focus(); vinGo(); }
     }
     window.toRecent = data => {
       if(!data || typeof data.sale !== "boolean") return null;
-      const matches = view().filter(e => flowKey(e.id) === data.engine);
+      const matches = view().filter(e => flowKey(e.id) === data.kit);
       if(matches.length !== 1) return null;
-      const e = matches[0], cars = extraOf(e).cars || {};
-      const keys = Object.keys(cars).filter(k => flowKey(k) === data.car);
-      if(data.car !== null && keys.length !== 1) return null;
-      const car = keys[0] || "";
-      return { title:e.name, detail:[car && carLabel(car, cars[car]), data.sale ? "Продажа" : "ТО с работами"].filter(Boolean).join(" · "),
-        open:() => openTo(e.id, car, data.sale) };
+      const e = matches[0];
+      return { title:e.name, detail:data.sale ? "Продажа" : "ТО с работами",
+        open:() => openTo(e.id, data.sale) };
     };
     window.toSearchFrom = q => {
       query = q; searchEl.value = q; brandFilter = ""; catOpen = true; updateList();
@@ -12083,23 +12211,14 @@
     window.toQuick = q => {
       const raw = String(q || "").trim().toUpperCase().replace(/[\s-]/g, "");
       if(/^[A-HJ-NPR-Z0-9]{17}$/.test(raw)) return [{
-        title:"Подбор по VIN", detail:"ТО · Заполнить поле VIN", open:() => openTo(null, "", false, raw)
+        title:"Подбор по VIN", detail:"ТО · Заполнить поле VIN", open:() => openTo(null, false, raw)
       }];
-      return view().filter(engineMatch(q)).map(e => ({ title:e.name, detail:["ТО", e.fuel].filter(Boolean).join(" · "), open:() => openTo(e.id, "", false) }));
+      return view().filter(engineMatch(q)).map(e => ({ title:e.name, detail:["ТО", e.fuel].filter(Boolean).join(" · "), open:() => openTo(e.id, false) }));
     };
-    function selectEngine(id, car = ""){
-      selId = id;
-      slotOpen = { air:false, cabin:false, fuel:false };
-      rowEdit = null;
-      filterPrices = emptyPrices();
-      manual = { oil:false, air:false, cabin:false, fuel:false };
-      carSel = car;                               // выбор от предыдущего двигателя не переносим
-      const e = byId(selId);
-      if(e) applyMemory(e);                       // у этого двигателя своя память по машине из VIN
-      else slots = { air:null, cabin:null, fuel:null };
-      updateList(); updateCard();
-      vinApplySlots();                            // разобранный VIN переживает смену двигателя
-      if(!e) return;
+    function selectEngine(id){
+      const kit = kitList.find(k=>k.id===id);
+      if(!kit){ resetKitForVin(); updateAll(); return; }
+      openKit(kit);
       /* смета теперь НАД каталогом: без доводки взгляда клик по чипу выглядел бы «ничего не
          произошло». Двигаем экран, только если верх сметы вне удобной зоны — иначе страница
          дёргалась бы на каждом переборе двигателей. */
@@ -12118,6 +12237,12 @@
       const b = ev.target.closest("[data-act]"); if(!b) return;
       const act = b.dataset.act, e = selId && byId(selId);
       if(!e) return;
+      if(act === "oil-volume"){
+        const field = bodyEl.querySelector('[data-act="litres"]');
+        field.value = b.dataset.volume;
+        field.dispatchEvent(new Event("change",{bubbles:true}));
+        return;
+      }
       // смету отправляют клиенту → недописанное в таблицу отправляем сейчас, а не через паузу
       if(act === "mode"){
         const active = document.activeElement;
@@ -12127,49 +12252,17 @@
       }
       else if(act === "copy" || act === "copy-codes" || act === "share"){
         const codes = act === "copy-codes";
-        if(!codes) flushSave();
         const text = bodyText(e, codes), data = toFlowData(e);
         const copy = () => copyTo(text, b, codes ? "Скопировано с номерами" : "Скопировано для клиента");
         const result = act === "share" ? shareText(text).then(ok => ok === false ? copy() : ok) : copy();
         result.then(ok => {
           if(!ok) return;
-          rememberFlow("to", data);
+          if(data) rememberFlow("to", data);
           // В метрику отправленных клиенту смет копия с номерами не входит.
           if(!codes && window.MDLOG) MDLOG.copy("ТО·" + e.name);
         });
       }
       else if(act === "edit"){ updateForm(e.id); formWrap.scrollIntoView({ behavior:"smooth", block:"nearest" }); }
-      /* Выбрал машину — её фильтры встают в смету, и она же становится адресом памяти:
-         дальнейшие правки уходят в неё, а не в соседний кузов. Слоты помечаем ручными —
-         это выбор человека, и цены подбора, приехавшие следом, не вправе его затереть.
-         Клик по уже выбранной машине снимает выбор: смета возвращается к тому, что решил
-         разбор по VIN (а без разбора — просто пустеет). */
-      else if(act === "car-pick"){
-        const key = b.dataset.key || "";
-        carSel = (key === curCarKey()) ? "" : key;
-        manual.air = manual.cabin = manual.fuel = !!carSel;
-        rowEdit = null;
-        filterPrices = emptyPrices();
-        applyMemory(e);
-        updateCard();
-      }
-      // «забыть машину»: убираем её из памяти записи. Фильтры машины при этом уходят и из
-      // сметы — показывать их дальше значило бы обещать память, которой больше нет
-      else if(act === "car-del"){
-        const key = b.dataset.key || "";
-        const x = extraOf(e);
-        if(!x.cars || !x.cars[key]) return;
-        // спрашиваем, как при удалении двигателя: память общая, стирается сразу на всех устройствах
-        if(!confirm("Забыть фильтры и цены машины «" + carLabel(key, x.cars[key]) + "»? Память уйдёт со всех устройств.")) return;
-        delete x.cars[key];
-        if(carSel === key) carSel = "";
-        slots = { air:null, cabin:null, fuel:null };
-        rowEdit = null;
-        filterPrices = emptyPrices();
-        saveEngine(Object.assign({}, e, { extra: JSON.stringify(x) }), e);
-        flushSave();                              // удаление — не набор литража: отправляем сейчас, а не через паузу
-        updateList(); updateCard();
-      }
       else if(act === "slot-open"){ slotOpen[b.dataset.slot] = true; updateCard();
         const i = bodyEl.querySelector(`.to-slot-form[data-slot="${b.dataset.slot}"] [data-slot-name]`); if(i) i.focus(); }
       else if(act === "code"){                    // клик по номеру — в буфер уходит ТОЛЬКО номер (искать деталь)
@@ -12216,7 +12309,7 @@
       else if(act === "plug-none"){ setPlug(e, null); }
       else if(act === "plug-fuel"){ setEngine(Object.assign({}, e, { fuel: b.dataset.fuel })); }
     });
-    /* Ручная цена — в смету и в память этой машины (withMemory: pr, через паузу upsertSoon).
+    /* Ручная цена относится к выбранному комплекту.
        Карточку не перерисовываем — поле и кнопка под пальцем остаются; ответы подбора
        filterPrices не меняют. */
     function updatePriceSummary(e){
@@ -12245,7 +12338,7 @@
       if(filterPrices[id] === price) return;                   // change и focusout не применяют дважды
       filterPrices[id] = price;
       manual[id] = true;
-      if(curCarKey()) saveEngine(withMemory(e), e);    // машины нет (двигатель руками) — помнить не за кем
+      markKit(e, true);
       updatePriceSummary(e);                           // ввод не снимает поле и кнопку, на которую сейчас нажимают
     }
     bodyEl.addEventListener("input", ev => {
@@ -12254,6 +12347,14 @@
     });
     /* Строка сметы целиком: фирма, номер, цена. Пустая фирма у фильтра кузова = «убрать»,
        у масляного = «уточню» (цены нет вовсе — так эта строка и была устроена до правки). */
+    root.addEventListener("input",ev=>{
+      const field = ev.target;
+      if(field.matches("[data-row-name],[data-row-code],#to-formwrap [name=filterName],#to-formwrap [name=filterCode]")){
+        const price = field.closest(".to-row-edit,form")?.querySelector("[data-row-price],[name=filterPrice]");
+        if(price){ price.value = ""; price.dataset.touched = "1"; }
+      }
+      if(field.matches("[data-row-price],#to-formwrap [name=filterPrice]")) field.dataset.touched = "1";
+    });
     function applyRow(target){
       const wrap = bodyEl.querySelector('.to-row-edit[data-edit="' + target + '"]');
       const e = selId && byId(selId);
@@ -12263,16 +12364,17 @@
       const raw   = wrap.querySelector("[data-row-price]").value.trim();
       const price = raw === "" ? 0 : Math.round(Number(raw));
       if(!isFinite(price) || price < 0 || price > 200000){ wrap.querySelector("[data-row-price]").focus(); return; }
+      const changedPrice = wrap.querySelector("[data-row-price]").dataset.touched;
       rowEdit = null;
       if(target === "oil"){
         manual.oil = true;
-        filterPrices.oil = price > 0 ? price : null;
+        if(changedPrice) filterPrices.oil = price > 0 ? price : null;
         setEngine(Object.assign({}, e, { filterName: name ? packFilter(name, code) : "", filterPrice: 0 }));
       } else if(target.indexOf("slot:") === 0){
         const id = target.slice(5);
         manual[id] = true;
         slots[id] = name ? { name: name, code: code } : null;
-        filterPrices[id] = name && price > 0 ? price : null;
+        if(changedPrice || !name) filterPrices[id] = name && price > 0 ? price : null;
         setEngine(e);
       } else updateCard();
     }
@@ -12286,7 +12388,7 @@
         return;
       }
       const pi = ev.target.closest("[data-act=price-set]"); if(!pi) return;
-      if(ev.key === "Enter"){ ev.preventDefault(); applyPrice(pi.dataset.edit, pi.value); pi.defaultValue = pi.value; }
+      if(ev.key === "Enter"){ ev.preventDefault(); applyPrice(pi.dataset.edit, pi.value); pi.defaultValue = pi.value; saveKitPrices(); }
       else if(ev.key === "Escape"){ ev.preventDefault(); pi.value = pi.defaultValue;
         applyPrice(pi.dataset.edit, pi.value); pi.blur(); }
     });
@@ -12301,7 +12403,7 @@
     bodyEl.addEventListener("change", ev => {
       if(drawing) return;
       const pi = ev.target.closest("[data-act=price-set]");
-      if(pi){ applyPrice(pi.dataset.edit, pi.value); pi.defaultValue = pi.value; return; }
+      if(pi){ applyPrice(pi.dataset.edit, pi.value); pi.defaultValue = pi.value; saveKitPrices(); return; }
       const e = selId && byId(selId);
       const sel = ev.target.closest("[data-act=oil-set]");      // масло правится прямо в смете
       if(sel){ if(e) setEngine(Object.assign({}, e, { oilKey: sel.value })); return; }
@@ -12309,28 +12411,22 @@
       /* Литраж теперь ЗАПОМИНАЕТСЯ: вписал один раз — вторая такая же машина приедет с ним.
          Разовой правки «до перезагрузки» больше нет, она и была причиной того, что литраж
          вводили заново на каждой машине (владелец, 06.09.2026). */
-      const v = Math.round(Number(i.value) * 10) / 10;
-      if(e && isFinite(v) && v >= 0.5 && v <= 30 && Math.abs(v - Number(e.litres)) >= 0.05)
+      const v = Math.round(Number(i.value) * 100) / 100;
+      if(e && isFinite(v) && v >= 0.5 && v <= 30 && v !== Number(e.litres)){
+        if(vin?.car){ delete vin.car.litres; vin.oilNote = "Объём масла введён вручную."; updateVin(); }
         setEngine(Object.assign({}, e, { litres: v }));
+      }
       else { i.value = i.defaultValue; updateCard(); }   // не приняли — вернуть число записи: набранное под курсором drawCard теперь бережёт
     });
     formWrap.addEventListener("click", ev => {
       const b = ev.target.closest("[data-act]"); if(!b) return;
       if(b.dataset.act === "form-cancel") updateForm(undefined);
-      if(b.dataset.act === "form-del"){
-        const id = formWrap.querySelector("form").dataset.edit, e = id && byId(id);
-        if(e && confirm("Удалить двигатель «" + e.name + "» из каталога на всех устройствах?")){
-          upsert(Object.assign({}, e, { status:"del", updated: todayISO() }));
-          if(selId === id){ selId = null; carSel = ""; }   // записи нет — и выбранной машины у неё тоже
-          updateForm(undefined); updateAll();
-        }
-      }
     });
     formWrap.addEventListener("submit", ev => {
       ev.preventDefault();
       const f = ev.target;
       const name = f.engName.value.trim().slice(0, 80);
-      const litres = Math.round(Number(f.litres.value) * 10) / 10;
+      const litres = Math.round(Number(f.litres.value) * 100) / 100;
       const priceRaw = f.filterPrice.value.trim();
       const price = priceRaw === "" ? 0 : Math.round(Number(priceRaw));
       if(name.length < 2){ f.engName.focus(); return; }
@@ -12342,17 +12438,16 @@
         id: editId || ("e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
         name, fuel: f.fuel.value, oilKey: f.oilKey.value, litres,
         filterName: packFilter(f.filterName.value, f.filterCode.value), filterPrice: 0,
-        // память по кузовам записи не касается форма — она про двигатель; иначе правка имени
-        // стирала бы запомненные фильтры всех машин с этим мотором
-        extra: (prev && prev.extra) || (editId && extraLocal[editId]) || "",
+        extra: prev?.extra || "",
         status: "", updated: todayISO(),
       };
-      if(!editId){ carSel = ""; slots = { air:null, cabin:null, fuel:null }; filterPrices = emptyPrices(); }
-      filterPrices.oil = price > 0 ? price : null;
-      // правка выбранного двигателя: цена масляного запоминается за машиной, как из сметы
-      upsert(editId && editId === selId ? withMemory(rec) : rec);
+      if(!editId){
+        detachKit(); vin = vinRecId = plugDraft = rowEdit = null; vinInp.value = ""; updateVin();
+        slots = {}; filterPrices = {}; manual = {}; renderKits();
+      }
+      if(!editId || f.filterPrice.dataset.touched) filterPrices.oil = price > 0 ? price : null;
       selId = rec.id;
-      if(!editId) carSel = "";                    // завели НОВЫЙ двигатель — машина от прежнего к нему не относится
+      setEngine(rec);
       manual.oil = true;                          // фирму и цену масляного только что задали руками
       slotOpen = { air:false, cabin:false, fuel:false };
       updateForm(undefined); updateAll();
@@ -12364,7 +12459,8 @@
     window.toRerender = function(){ updateAll(); };
 
     updateAll();
-    deferInitialLoad(["glavnaya","to"], loadEngines, pending.length > 0);
+    renderKits();
+    deferInitialLoad(["glavnaya","to"], () => readKits().catch(()=>{}));
   })();
 
   /* ===================== Зарплаты: только подтверждённые сервером факты ===================== */
